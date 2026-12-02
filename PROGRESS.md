@@ -4,8 +4,22 @@
 
 ## Phase en cours
 
-**Phase 4 — QG et progression permanente** : terminée, **en attente de validation par l'utilisateur** (critère : « mourir donne envie de relancer un run »).
-Phases 0 à 3 : validées.
+**Phase 5 — Secteurs 2 à 4 et run complet** : terminée, **en attente de validation par l'utilisateur**.
+Phases 0 à 3 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
+
+## Phase 5 — Ce qui est fait
+
+- **Run complet en 4 secteurs** (`SectorData`, `data/sectors/*.tres`) : secteur → boss → implant → zone de repos avec marchand → secteur suivant. Le joueur garde armes, atouts, implants et argent ; soin de 50 % et +2 charges tactiques entre secteurs. Victoire après PROMETHEUS.
+- Chaque secteur définit : faction (pool d'ennemis, max par vague, profondeur mini), budget de menace, part de contournement, palette (ciel, soleil, brouillard, ambiance), thème de décor, boss. Les secteurs 2 à 4 réutilisent les plans de salles du secteur 1 avec leur palette et leur kit ; chaque secteur a son arène de boss (`data/rooms/sectorN/boss.tres`).
+- **IA tactique** (comportement TACTICAL) : se met à couvert derrière les couvertures de la salle (côté opposé au joueur), rôle « contourneur » selon la faction (armée 25 %, mercenaires 35 %, Helix 50 %), grenade si le joueur reste caché 3 s, repli sous 30 % de PV.
+- **Armée** (secteur 2) : fantassin, mitrailleur (laser, longues rafales), grenadier (grenades annoncées), soldat au bouclier (frontal −80 %), **officier** (bannière, aura +25 % dégâts / +15 % vitesse ; sa mort désorganise l'escouade), chiens d'attaque (morsure).
+- **Mercenaires** (secteur 3) : mercenaire d'assaut, lance-roquettes (projectile lent explosif), lanceur de flashs (écran blanc selon l'orientation du joueur), élite en armure, tireur des grues.
+- **Helix** (secteur 4) : soldat exosquelette, drone volant, robot de sécurité (charge + coup), soldat à bouclier énergétique, tireur laser, **technicien** (répare les alliés, déploie des drones, coordonne : sa mort désorganise).
+- **Boss** (`BossBase` + sous-classes) : **Vautour** (hélicoptère en vol : balayage mitrailleuse, salves de roquettes, largage de soldats ; queue exposée après les salves), **Kraken** (onde de choc, barrage, charge, **phase bouclier** : il faut le contourner, sac dorsal = point faible), **PROMETHEUS** (rayon laser balayant annoncé par une bande au sol, essaim de missiles, onde de choc, drones ; **noyau exposé ×3** après le rayon ou une charge contre un mur). 3 phases chacun, répliques.
+- **Kits Blender** : base militaire (bunker, préfabriqués, grillage, barrières olive, caisses de munitions, camion, fûts, hérissons), port (entrepôt + néon, piles de conteneurs, palettes, conteneur, bollards, lampadaire néon, **pluie**), complexe Helix (panneaux blancs à bandes cyan lumineuses, vitres, écrans holo, barrières, baies serveurs, nacelle, hologrammes, plantes). Pièces lumineuses = matériaux `emit_*` conservés.
+- **Modèles** : chien, drone, robot, hélicoptère Vautour, méca PROMETHEUS (pièces nommées pour l'animation : pattes, rotors).
+- **Tests** : transition secteur 1 → 2 (zone de repos + marchand), apparition de PROMETHEUS, bilan après le boss final.
+- **Debug** : `--sector=N` (1 à 4) avec `--room=boss`.
 
 ## Phase 4 — Ce qui est fait
 
@@ -115,4 +129,4 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Prochaine étape
 
-Phase 5 — Secteurs 2 à 4 (base militaire, port, complexe Helix) et run complet (après validation de la phase 4).
+Phase 6 — Opérateurs restants (Flicker, Hawk, Patch, Sprocket), 30+ atouts, 12+ implants, niveaux d'alerte, intro et messages radio (après validation de la phase 5).
