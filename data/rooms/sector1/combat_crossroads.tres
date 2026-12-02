@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crossroads"
+size = Vector2(34, 34)
+floor_color = Color(0.5, 0.46, 0.42, 1)
+wall_color = Color(0.74, 0.6, 0.48, 1)
+cover_color = Color(0.45, 0.35, 0.28, 1)
+covers = Array[AABB]([AABB(-17, 0, -12, 10, 3.5, 10), AABB(7, 0, -12, 10, 3.5, 10), AABB(-2, 0, -16, 4, 1.1, 1)])
+optional_covers = Array[AABB]([AABB(-6, 0, -26, 2, 1.1, 2), AABB(4, 0, -26, 2, 1.1, 2), AABB(-14, 0, -27, 3, 2, 2), AABB(11, 0, -27, 3, 2, 2)])
+spawn_points = Array[Vector3]([Vector3(-12, 0, -30), Vector3(12, 0, -30), Vector3(0, 0, -31), Vector3(-12, 3.5, -7), Vector3(12, 3.5, -17)])

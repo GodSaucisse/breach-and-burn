@@ -44,8 +44,10 @@ func _process(delta: float) -> void:
 func on_player_entered() -> void:
 	if status != Status.IDLE:
 		return
-	if data.waves.is_empty() and not is_boss_room():
+	if data.kind == RoomData.Kind.START or data.kind == RoomData.Kind.MERCHANT or (data.waves.is_empty() and not is_boss_room()):
 		_clear(true)
+		if data.kind == RoomData.Kind.MERCHANT:
+			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_MERCHANT")
 		return
 	status = Status.ACTIVE
 	if entrance_door != null:
@@ -121,19 +123,40 @@ func _on_boss_defeated() -> void:
 
 func _clear(silent: bool = false) -> void:
 	status = Status.CLEARED
+	if silent:
+		open_exit()
+		return
+	AudioManager.play(&"room_clear", -2.0)
+	RunManager.rooms_cleared += 1
+	if not is_boss_room():
+		EventBus.banner.emit(tr("BANNER_CLEARED"))
+		EventBus.subtitle.emit("SPEAKER_TORCH", "TORCH_CLEAR_%d" % (RunManager.loot_rng.randi() % 3))
+		_spawn_reward()
+	# The game shows the perk choice, then calls open_exit().
+	EventBus.room_cleared.emit(index)
+
+
+func open_exit() -> void:
 	if exit_door != null:
 		exit_door.open()
-	if not silent:
-		AudioManager.play(&"room_clear", -2.0)
-		EventBus.room_cleared.emit(index)
-		if not is_boss_room():
-			EventBus.banner.emit(tr("BANNER_CLEARED"))
-			EventBus.subtitle.emit("SPEAKER_TORCH", "TORCH_CLEAR_%d" % (rng.randi() % 3))
-			# Small reward for prototype: a health or ammo pack in the middle of the room.
-			var k: Pickup.Kind = Pickup.Kind.HEALTH if rng.randf() < 0.5 else Pickup.Kind.AMMO
+
+
+## Room reward in the middle of the room: money, a weapon, or health + armor.
+func _spawn_reward() -> void:
+	var r: RandomNumberGenerator = RunManager.loot_rng
+	var center: Vector3 = to_global(Vector3(0, 0.8, -data.size.y * 0.5))
+	var roll: float = r.randf()
+	if roll < 0.4:
+		Pickup.drop_money(self, center, r.randi_range(20, 40) + index * 5)
+	elif roll < 0.75:
+		var w: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll_random(r, 0.1 * index))
+		add_child(w)
+		w.global_position = center + Vector3(0, 0.3, 0)
+	else:
+		for k: Pickup.Kind in [Pickup.Kind.HEALTH, Pickup.Kind.ARMOR, Pickup.Kind.AMMO]:
 			var p: Pickup = Pickup.create(k)
 			add_child(p)
-			p.position = Vector3(0, 0.8, -data.size.y * 0.5)
+			p.global_position = center + Vector3(r.randf_range(-1.5, 1.5), 0, r.randf_range(-1.5, 1.5))
 
 
 func kill_all() -> void:

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"boss_arena"
+kind = 3
 size = Vector2(40, 42)
 wall_height = 9.0
 floor_color = Color(0.55, 0.42, 0.32, 1)

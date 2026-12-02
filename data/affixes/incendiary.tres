@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_hn0bh"]
+
+[resource]
+script = ExtResource("1_hn0bh")
+allowed_weapons = PackedStringArray()
+id = &"incendiary"
+display_name = "MOD_INCENDIARY"
+description = "MOD_INCENDIARY_DESC"
+tags = PackedStringArray("fire")
+stats = {
+&"burn_chance": Vector2(0.3, 0)
+}
+display_value = 30.0
+color = Color(1, 0.45, 0.1, 1)

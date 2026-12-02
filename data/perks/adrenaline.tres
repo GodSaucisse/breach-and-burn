@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_bxkf6"]
+
+[resource]
+script = ExtResource("1_bxkf6")
+id = &"adrenaline"
+display_name = "MOD_ADRENALINE"
+description = "MOD_ADRENALINE_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"dash_cooldown": Vector2(0, -0.15),
+&"move_speed": Vector2(0, 0.08)
+}
+display_value = 8.0
+color = Color(0.4, 1, 0.6, 1)

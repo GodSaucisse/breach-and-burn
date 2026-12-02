@@ -1,28 +1,24 @@
 extends Node3D
-## Phase 1 game scene: builds the prototype level, spawns the player and UI, handles death/victory.
+## Game scene: generates the sector from the run seed, spawns the player and UI,
+## drives the run flow (perk choice after rooms, shop, implant after the boss, end summary).
 
-const ROOM_PATHS: Array[String] = [
-	"res://data/rooms/proto_00_start.tres",
-	"res://data/rooms/proto_01_courtyard.tres",
-	"res://data/rooms/proto_02_warehouse.tres",
-	"res://data/rooms/proto_03_plaza.tres",
-	"res://data/rooms/proto_04_boss.tres",
-]
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
-const START_WEAPONS: Array[String] = ["res://data/weapons/assault_rifle.tres", "res://data/weapons/pistol.tres"]
+const START_WEAPON: String = "res://data/weapons/assault_rifle.tres"
+const START_SIDEARM: String = "res://data/weapons/pistol.tres"
+const START_TACTICAL: String = "res://data/tactical/frag.tres"
 
 var level: Level
 var player: Player
 var hud: Hud
 var pause_menu: PauseMenu
-var kills: int = 0
-var elapsed: float = 0.0
 var _ended: bool = false
+var _menu_open: bool = false
 
 
 func _ready() -> void:
 	add_to_group("game")
 	get_tree().paused = false
+	Engine.time_scale = 1.0
 	Fx.clear_all()
 	RunManager.start_run(int(Debug.args.get("seed", "0")))
 	_setup_environment()
@@ -30,49 +26,47 @@ func _ready() -> void:
 	level = Level.new()
 	level.name = "Level"
 	add_child(level)
-	var datas: Array[RoomData] = []
-	for p: String in ROOM_PATHS:
-		datas.append(load(p) as RoomData)
-	level.build(datas, RunManager.rng)
+	level.build(SectorGenerator.generate(RunManager.rng), RunManager.rng)
 
 	player = PLAYER_SCENE.instantiate() as Player
 	add_child(player)
-	var start_room: int = int(Debug.args.get("room", "0"))
+	player.weapons.give(WeaponInstance.create(load(START_WEAPON) as WeaponData))
+	player.weapons.give(WeaponInstance.create(load(START_SIDEARM) as WeaponData))
+	player.weapons.equip(0)
+	player.set_tactical(load(START_TACTICAL) as TacticalData)
+	player.god_mode = Debug.has_arg("god")
+
+	var start_room: int = clampi(int(Debug.args.get("room", "0")), 0, level.rooms.size() - 1)
+	if Debug.args.get("room", "") == "boss":
+		start_room = level.rooms.size() - 1
 	player.global_transform = level.get_start_transform(start_room)
 	if Debug.has_arg("enter"):
 		player.global_position += Vector3(0, 0, -6.0)
-	if Debug.args.has("yaw"):
-		player.rotation.y = deg_to_rad(float(Debug.args["yaw"]))
-	for i: int in range(start_room - 1, -1, -1):
-		if level.rooms[i].exit_door != null:
-			level.rooms[i].exit_door.open(true)
+	for i: int in start_room:
 		level.rooms[i].status = Room.Status.CLEARED
-	for w: String in START_WEAPONS:
-		player.weapons.give(load(w) as WeaponData)
-	player.weapons.equip(0)
-	player.god_mode = Debug.has_arg("god")
+		level.rooms[i].open_exit()
+	if Debug.args.has("money"):
+		RunManager.add_money(int(Debug.args["money"]))
 
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(player)
+	var details: RunDetails = RunDetails.new()
+	details.player = player
+	add_child(details)
 	pause_menu = PauseMenu.new()
 	add_child(pause_menu)
-	pause_menu.restart_requested.connect(restart)
+	pause_menu.restart_requested.connect(func() -> void: restart(false))
 
 	EventBus.player_died.connect(_on_player_died)
-	EventBus.boss_defeated.connect(_on_victory)
-	EventBus.enemy_killed.connect(func(_e: Node3D) -> void: kills += 1)
+	EventBus.room_cleared.connect(_on_room_cleared)
+	EventBus.shop_requested.connect(_open_shop)
 
 	if start_room == 0:
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_START"))
-
-	if "o" in str(Debug.args.get("envoff", "")):
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			for n: Node in find_children("*", "OmniLight3D", true, false):
-				(n as OmniLight3D).visible = false
-			for n: Node in Fx.find_children("*", "OmniLight3D", true, false):
-				(n as OmniLight3D).visible = false)
+	if Debug.args.has("show"):
+		get_tree().create_timer(0.8).timeout.connect(_debug_show.bind(str(Debug.args["show"])))
 	if Debug.has_arg("smoke-test"):
 		_smoke_test()
 	if Debug.has_arg("test"):
@@ -80,35 +74,125 @@ func _ready() -> void:
 		add_child(t)
 
 
-func _process(delta: float) -> void:
-	if not _ended:
-		elapsed += delta
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if _ended and (event.is_action_pressed("reload") or event.is_action_pressed("jump") or event.is_action_pressed("ui_accept")):
-		restart()
+	if not Debug.enabled or not (event is InputEventKey) or not event.is_pressed() or event.is_echo():
 		return
-	if Debug.enabled and event is InputEventKey and event.is_pressed() and not event.is_echo():
-		match (event as InputEventKey).keycode:
-			KEY_F1:
-				player.god_mode = not player.god_mode
-				EventBus.banner.emit("GOD MODE %s" % ("ON" if player.god_mode else "OFF"))
-			KEY_F2:
-				var r: Room = level.active_room()
-				if r != null:
-					r.kill_all()
-			KEY_F3:
-				_debug_goto(_next_room_index())
-			KEY_F4:
-				_debug_goto(level.rooms.size() - 1)
-			KEY_F5:
-				Debug.show_fps = not Debug.show_fps
+	match (event as InputEventKey).keycode:
+		KEY_F1:
+			player.god_mode = not player.god_mode
+			EventBus.banner.emit("GOD MODE %s" % ("ON" if player.god_mode else "OFF"))
+		KEY_F2:
+			var r: Room = level.active_room()
+			if r != null:
+				r.kill_all()
+		KEY_F3:
+			_debug_goto(_next_room_index())
+		KEY_F4:
+			_debug_goto(level.rooms.size() - 1)
+		KEY_F5:
+			Debug.show_fps = not Debug.show_fps
+		KEY_F6:
+			RunManager.add_money(100)
 
 
-func restart() -> void:
+## Restarts with a new seed, or replays the same seed.
+func restart(same_seed: bool) -> void:
+	RunManager.next_seed = RunManager.seed_value if same_seed else 0
 	get_tree().paused = false
+	Engine.time_scale = 1.0
 	get_tree().reload_current_scene()
+
+
+# --- Run flow ----------------------------------------------------------------------------
+
+func _on_room_cleared(index: int) -> void:
+	var room: Room = level.rooms[index]
+	if room.is_boss_room():
+		_on_boss_room_cleared()
+		return
+	player.add_tactical_charge(1)
+	await get_tree().create_timer(1.0).timeout
+	if _ended:
+		return
+	var offers: Array[PerkData] = RunManager.roll_perk_offers(3)
+	if offers.is_empty():
+		room.open_exit()
+		return
+	var menu: ChoiceMenu = _open_choice(tr("PERK_TITLE"), tr("PERK_SUBTITLE"), offers, true)
+	menu.chosen.connect(func(item: Resource) -> void:
+		RunManager.add_perk(item as PerkData)
+		_menu_open = false
+		room.open_exit())
+
+
+func _on_boss_room_cleared() -> void:
+	_ended = true
+	player.god_mode = true
+	EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_VICTORY")
+	await get_tree().create_timer(2.5).timeout
+	var offers: Array[ImplantData] = RunManager.roll_implant_offers(3)
+	if offers.is_empty():
+		_show_end(true)
+		return
+	var menu: ChoiceMenu = _open_choice(tr("IMPLANT_TITLE"), tr("IMPLANT_SUBTITLE"), offers, false)
+	menu.chosen.connect(func(item: Resource) -> void:
+		RunManager.add_implant(item as ImplantData)
+		_menu_open = false
+		_show_end(true))
+
+
+func _open_choice(title: String, subtitle: String, items: Array, reroll: bool) -> ChoiceMenu:
+	var menu: ChoiceMenu = ChoiceMenu.new()
+	menu.setup(title, subtitle, items, reroll)
+	_menu_open = true
+	add_child(menu)
+	return menu
+
+
+func _open_shop(merchant: Node3D) -> void:
+	if _menu_open or get_tree().paused:
+		return
+	var shop: ShopMenu = ShopMenu.new()
+	shop.merchant = merchant as Merchant
+	shop.player = player
+	add_child(shop)
+
+
+func _on_player_died() -> void:
+	_ended = true
+	await get_tree().create_timer(1.5).timeout
+	_show_end(false)
+
+
+func _show_end(victory: bool) -> void:
+	RunManager.running = false
+	var screen: EndScreen = EndScreen.new()
+	screen.victory = victory
+	screen.restart_requested.connect(restart)
+	add_child(screen)
+
+
+# --- Debug -------------------------------------------------------------------------------
+
+## Opens a screen directly (used for screenshot checks): perk, implant, shop, end.
+func _debug_show(what: String) -> void:
+	RunManager.add_perk(Database.find(Database.perks(), &"kindling") as PerkData)
+	RunManager.add_perk(Database.find(Database.perks(), &"firepower") as PerkData)
+	match what:
+		"perk":
+			_open_choice(tr("PERK_TITLE"), tr("PERK_SUBTITLE"), RunManager.roll_perk_offers(3), true)
+		"implant":
+			_open_choice(tr("IMPLANT_TITLE"), tr("IMPLANT_SUBTITLE"), RunManager.roll_implant_offers(3), false)
+		"shop":
+			var m: Merchant = get_tree().get_first_node_in_group("merchant") as Merchant
+			RunManager.add_money(250)
+			_open_shop(m)
+		"end":
+			_show_end(true)
+		"weapon":
+			var w: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll(load("res://data/weapons/shotgun.tres") as WeaponData, Rarity.LEGENDARY, RunManager.loot_rng))
+			add_child(w)
+			w.global_position = player.global_position + Vector3(0, 1.0, -2.0)
 
 
 func _next_room_index() -> int:
@@ -123,32 +207,11 @@ func _debug_goto(index: int) -> void:
 		var r: Room = level.rooms[i]
 		r.kill_all()
 		r.status = Room.Status.CLEARED
-		if r.exit_door != null:
-			r.exit_door.open(true)
+		r.open_exit()
 	player.teleport(level.get_start_transform(index).origin)
 
 
-func _on_player_died() -> void:
-	_ended = true
-	await get_tree().create_timer(1.2).timeout
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	hud.show_end_screen(tr("DEATH_TITLE"), _stats_text())
-
-
-func _on_victory() -> void:
-	_ended = true
-	player.god_mode = true
-	EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_VICTORY")
-	await get_tree().create_timer(2.5).timeout
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	hud.show_end_screen(tr("VICTORY_TITLE"), _stats_text())
-
-
-func _stats_text() -> String:
-	var t: int = int(elapsed)
-	var stats: String = tr("END_STATS").format({"kills": kills, "time": "%d:%02d" % [t / 60, t % 60], "seed": RunManager.seed_value})
-	return stats + "\n\n" + tr("END_RESTART").format({"key": Settings.action_label(&"reload")})
-
+# --- Environment -------------------------------------------------------------------------
 
 func _setup_environment() -> void:
 	var env: Environment = Environment.new()
@@ -178,21 +241,6 @@ func _setup_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.2
 	env.adjustment_contrast = 1.1
-	var flags: String = str(Debug.args.get("envoff", ""))
-	if "f" in flags:
-		env.fog_enabled = false
-	if "s" in flags:
-		env.ssao_enabled = false
-	if "g" in flags:
-		env.glow_enabled = false
-	if "a" in flags:
-		env.adjustment_enabled = false
-	if "m" in flags:
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-	if "k" in flags:
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.5, 0.45, 0.5)
-		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -202,16 +250,12 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	sun.rotation_degrees = Vector3(-38.0, -35.0, 0.0)
-	if "h" in flags:
-		sun.shadow_enabled = false
-	if "d" in flags:
-		sun.visible = false
 	add_child(sun)
 
 
 func _smoke_test() -> void:
 	for i: int in 10:
 		await get_tree().physics_frame
-	print("[Game] rooms=%d nav_polygons=%d" % [level.rooms.size(), level.nav_region.navigation_mesh.get_polygon_count()])
+	print("[Game] seed=%d rooms=%d nav_polygons=%d" % [RunManager.seed_value, level.rooms.size(), level.nav_region.navigation_mesh.get_polygon_count()])
 	print("[Game] smoke test OK")
 	get_tree().quit(0)

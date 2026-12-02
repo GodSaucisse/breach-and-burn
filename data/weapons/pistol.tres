@@ -36,3 +36,6 @@ view_offset = Vector3(0.18, -0.17, -0.36)
 tracer_color = Color(1, 0.85, 0.5, 1)
 sound = &"shot_pistol"
 draw_time = 0.25
+legendary_name = "LEG_PISTOL"
+legendary_description = "LEG_PISTOL_DESC"
+legendary_stats = {&"leg_last_word": Vector2(1, 0)}

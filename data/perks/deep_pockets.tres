@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_lpxhx"]
+
+[resource]
+script = ExtResource("1_lpxhx")
+id = &"deep_pockets"
+display_name = "MOD_DEEP_POCKETS"
+description = "MOD_DEEP_POCKETS_DESC"
+tags = PackedStringArray("ammo")
+stats = {
+&"magazine": Vector2(0, 0.25)
+}
+display_value = 25.0
+color = Color(0.85, 0.8, 0.6, 1)

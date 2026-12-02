@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_fqd4n"]
+
+[resource]
+script = ExtResource("1_fqd4n")
+id = &"demolition"
+display_name = "MOD_DEMOLITION"
+description = "MOD_DEMOLITION_DESC"
+tags = PackedStringArray("explosive")
+stats = {
+&"explode_on_kill": Vector2(30, 0)
+}
+display_value = 30.0
+color = Color(1, 0.3, 0.2, 1)

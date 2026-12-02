@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ruins"
+size = Vector2(30, 32)
+wall_height = 8.0
+floor_color = Color(0.58, 0.5, 0.42, 1)
+wall_color = Color(0.68, 0.56, 0.44, 1)
+cover_color = Color(0.5, 0.42, 0.34, 1)
+covers = Array[AABB]([AABB(-15, 0, -14, 7, 2, 8), AABB(8, 0, -24, 7, 2, 8), AABB(-7, 0, -13, 2, 1, 2), AABB(6, 0, -23, 2, 1, 2), AABB(-2, 0, -20, 4, 1.1, 1)])
+optional_covers = Array[AABB]([AABB(-12, 0, -27, 3, 1.1, 1), AABB(9, 0, -8, 3, 1.1, 1), AABB(-1, 0, -28, 2, 2.2, 2)])
+spawn_points = Array[Vector3]([Vector3(-11, 2, -10), Vector3(11, 2, -20), Vector3(0, 0, -29), Vector3(-10, 0, -28), Vector3(10, 0, -9)])

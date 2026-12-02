@@ -1,0 +1,132 @@
+extends SceneTree
+## Generates the perk / implant / weapon bonus / tactical .tres files in data/.
+## Usage: godot --headless --path . --script res://tools/gen_data.gd
+## WARNING: overwrites the generated files. Hand-tuned values should be edited here.
+
+
+
+
+func _init() -> void:
+	# --- Perks: [id, tags, stats per level, display value, max level] -------------------
+	var perks: Array = [
+		["firepower", ["offense"], {Stat.DAMAGE: Vector2(0, 0.15)}, 15, 3],
+		["trigger_happy", ["offense"], {Stat.FIRE_RATE: Vector2(0, 0.12)}, 12, 3],
+		["quick_hands", ["ammo"], {Stat.RELOAD_SPEED: Vector2(0, 0.2)}, 20, 3],
+		["deep_pockets", ["ammo"], {Stat.MAGAZINE: Vector2(0, 0.25)}, 25, 3],
+		["frugal", ["ammo"], {Stat.AMMO_SAVE: Vector2(0.15, 0)}, 15, 3],
+		["sharpshooter", ["crit"], {Stat.CRIT_DAMAGE: Vector2(0, 0.3)}, 30, 3],
+		["explosive_crits", ["crit", "explosive"], {Stat.EXPLOSIVE_CRIT: Vector2(25, 0)}, 25, 3],
+		["kindling", ["fire"], {Stat.BURN_CHANCE: Vector2(0.12, 0)}, 12, 3],
+		["pyromaniac", ["fire"], {Stat.DAMAGE_VS_BURNING: Vector2(0, 0.25)}, 25, 3],
+		["static_charge", ["electric"], {Stat.SHOCK_CHANCE: Vector2(0.1, 0)}, 10, 3],
+		["overload", ["electric"], {Stat.DAMAGE_VS_SHOCKED: Vector2(0, 0.3)}, 30, 3],
+		["blade_dash", ["mobility"], {Stat.BLADE_DASH: Vector2(40, 0)}, 40, 3],
+		["shockwave_jump", ["mobility", "explosive"], {Stat.SHOCKWAVE_JUMP: Vector2(35, 0)}, 35, 3],
+		["adrenaline", ["mobility"], {Stat.MOVE_SPEED: Vector2(0, 0.08), Stat.DASH_COOLDOWN: Vector2(0, -0.15)}, 8, 3],
+		["regeneration", ["defense"], {Stat.REGEN: Vector2(1.0, 0)}, 1, 3],
+		["scrap_armor", ["defense"], {Stat.ARMOR_ON_KILL: Vector2(5, 0)}, 5, 3],
+		["vitality", ["defense"], {Stat.MAX_HEALTH: Vector2(20, 0)}, 20, 3],
+		["bounty", ["economy"], {Stat.MONEY_GAIN: Vector2(0, 0.2)}, 20, 3],
+		["demolition", ["explosive"], {Stat.EXPLODE_ON_KILL: Vector2(30, 0)}, 30, 3],
+		["grenadier", ["explosive"], {Stat.TACTICAL_CHARGES: Vector2(1, 0)}, 1, 2],
+	]
+	for p: Array in perks:
+		var r: PerkData = PerkData.new()
+		_fill(r, p[0], p[1], p[2], p[3])
+		r.max_level = p[4]
+		_save(r, "res://data/perks/%s.tres" % p[0])
+
+	# --- Implants -----------------------------------------------------------------------
+	var implants: Array = [
+		["helix_reflexes", ["mobility"], {Stat.SLOW_AIM: Vector2(1, 0)}, 0],
+		["siphon", ["defense"], {Stat.HEAL_ON_KILL: Vector2(6, 0)}, 6],
+		["twin_thrusters", ["mobility"], {Stat.DASH_CHARGES: Vector2(1, 0)}, 2],
+		["reflex_loader", ["ammo"], {Stat.DASH_RELOAD: Vector2(1, 0)}, 0],
+		["helix_eye", ["crit"], {Stat.XRAY: Vector2(1, 0), Stat.CRIT_DAMAGE: Vector2(0, 0.25)}, 25],
+	]
+	for p: Array in implants:
+		var r: ImplantData = ImplantData.new()
+		_fill(r, p[0], p[1], p[2], p[3])
+		r.color = Color(0.2, 0.9, 1.0)
+		_save(r, "res://data/implants/%s.tres" % p[0])
+
+	# --- Weapon bonuses: [id, tags, stats, display value, allowed weapons] ---------------
+	var affixes: Array = [
+		["incendiary", ["fire"], {Stat.BURN_CHANCE: Vector2(0.3, 0)}, 30, []],
+		["electric", ["electric"], {Stat.SHOCK_CHANCE: Vector2(0.25, 0)}, 25, []],
+		["ricochet", ["offense"], {Stat.RICOCHET: Vector2(1, 0)}, 0, ["pistol", "assault_rifle", "sniper"]],
+		["extended_mag", ["ammo"], {Stat.MAGAZINE: Vector2(0, 0.4)}, 40, []],
+		["fast_reload", ["ammo"], {Stat.RELOAD_SPEED: Vector2(0, 0.35)}, 35, []],
+		["deadeye", ["crit"], {Stat.CRIT_DAMAGE: Vector2(0, 0.5)}, 50, []],
+		["piercing", ["offense"], {Stat.PIERCE: Vector2(1, 0)}, 1, []],
+		["volatile", ["explosive"], {Stat.EXPLODE_ON_KILL: Vector2(40, 0)}, 40, []],
+		["vampiric", ["defense"], {Stat.LIFESTEAL: Vector2(0.04, 0)}, 4, []],
+		["frenzy", ["offense"], {Stat.ENDMAG_RATE: Vector2(0.4, 0)}, 40, ["pistol", "assault_rifle"]],
+	]
+	for p: Array in affixes:
+		var r: AffixData = AffixData.new()
+		_fill(r, p[0], p[1], p[2], p[3])
+		r.allowed_weapons = PackedStringArray(p[4])
+		_save(r, "res://data/affixes/%s.tres" % p[0])
+
+	# --- Tactical equipment ---------------------------------------------------------------
+	var frag: TacticalData = TacticalData.new()
+	frag.id = &"frag"
+	frag.kind = TacticalData.Kind.FRAG
+	frag.max_charges = 2
+	frag.damage = 120.0
+	frag.radius = 5.0
+	frag.price = 50
+	frag.color = Color(0.35, 0.5, 0.25)
+	var incendiary: TacticalData = TacticalData.new()
+	incendiary.id = &"incendiary"
+	incendiary.kind = TacticalData.Kind.INCENDIARY
+	incendiary.max_charges = 2
+	incendiary.damage = 14.0
+	incendiary.radius = 4.5
+	incendiary.duration = 5.0
+	incendiary.price = 60
+	incendiary.color = Color(1.0, 0.4, 0.1)
+	var medkit: TacticalData = TacticalData.new()
+	medkit.id = &"medkit"
+	medkit.kind = TacticalData.Kind.MEDKIT
+	medkit.max_charges = 2
+	medkit.heal_amount = 40.0
+	medkit.price = 60
+	medkit.color = Color(0.3, 1.0, 0.4)
+	for t: TacticalData in [frag, incendiary, medkit]:
+		t.display_name = "TACTICAL_%s" % String(t.id).to_upper()
+		t.description = "TACTICAL_%s_DESC" % String(t.id).to_upper()
+		_save(t, "res://data/tactical/%s.tres" % t.id)
+	print("Data generated.")
+	quit()
+
+
+func _fill(r: ModifierData, id: String, tags: Array, stats: Dictionary, display_value: float) -> void:
+	r.id = StringName(id)
+	r.display_name = "MOD_%s" % id.to_upper()
+	r.description = "MOD_%s_DESC" % id.to_upper()
+	r.tags = PackedStringArray(tags)
+	r.stats = stats
+	r.display_value = display_value
+	r.color = _tag_color(tags[0])
+
+
+func _tag_color(tag: String) -> Color:
+	match tag:
+		"fire": return Color(1.0, 0.45, 0.1)
+		"electric": return Color(0.35, 0.75, 1.0)
+		"mobility": return Color(0.4, 1.0, 0.6)
+		"crit": return Color(1.0, 0.85, 0.15)
+		"defense": return Color(0.35, 0.6, 1.0)
+		"explosive": return Color(1.0, 0.3, 0.2)
+		"ammo": return Color(0.85, 0.8, 0.6)
+		"economy": return Color(1.0, 0.8, 0.3)
+	return Color(1.0, 0.6, 0.25)
+
+
+func _save(r: Resource, path: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var err: Error = ResourceSaver.save(r, path)
+	if err != OK:
+		push_error("Could not save %s (%d)" % [path, err])

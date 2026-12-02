@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_inyij"]
+
+[resource]
+script = ExtResource("1_inyij")
+id = &"siphon"
+display_name = "MOD_SIPHON"
+description = "MOD_SIPHON_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"heal_on_kill": Vector2(6, 0)
+}
+display_value = 6.0
+color = Color(0.2, 0.9, 1, 1)

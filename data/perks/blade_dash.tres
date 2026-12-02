@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_tb8x3"]
+
+[resource]
+script = ExtResource("1_tb8x3")
+id = &"blade_dash"
+display_name = "MOD_BLADE_DASH"
+description = "MOD_BLADE_DASH_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"blade_dash": Vector2(40, 0)
+}
+display_value = 40.0
+color = Color(0.4, 1, 0.6, 1)

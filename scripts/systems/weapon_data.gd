@@ -48,6 +48,13 @@ enum FireMode { SEMI, AUTO }
 @export var aim_time: float = 0.15
 @export var has_scope: bool = false
 
+@export_group("Legendary")
+## Unique name/effect when this weapon rolls Legendary (translation keys).
+@export var legendary_name: String = ""
+@export var legendary_description: String = ""
+## {stat: Vector2(add, mult)} granted by the legendary effect.
+@export var legendary_stats: Dictionary = {}
+
 @export_group("Visual")
 ## Optional custom model scene (must contain a "Muzzle" Node3D). Procedural if empty.
 @export var view_model: PackedScene

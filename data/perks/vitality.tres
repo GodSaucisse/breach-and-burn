@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_ja272"]
+
+[resource]
+script = ExtResource("1_ja272")
+id = &"vitality"
+display_name = "MOD_VITALITY"
+description = "MOD_VITALITY_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"max_health": Vector2(20, 0)
+}
+display_value = 20.0
+color = Color(0.35, 0.6, 1, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_hk06v"]
+
+[resource]
+script = ExtResource("1_hk06v")
+id = &"sharpshooter"
+display_name = "MOD_SHARPSHOOTER"
+description = "MOD_SHARPSHOOTER_DESC"
+tags = PackedStringArray("crit")
+stats = {
+&"crit_damage": Vector2(0, 0.3)
+}
+display_value = 30.0
+color = Color(1, 0.85, 0.15, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_u8jm5"]
+
+[resource]
+script = ExtResource("1_u8jm5")
+id = &"overload"
+display_name = "MOD_OVERLOAD"
+description = "MOD_OVERLOAD_DESC"
+tags = PackedStringArray("electric")
+stats = {
+&"damage_vs_shocked": Vector2(0, 0.3)
+}
+display_value = 30.0
+color = Color(0.35, 0.75, 1, 1)

@@ -52,7 +52,15 @@ var is_dashing: bool = false
 var is_mantling: bool = false
 var god_mode: bool = false
 var dash_cooldown_left: float = 0.0
+var dash_charges: int = 1
+var tactical: TacticalData
+var tactical_charges: int = 0
+var _since_damage: float = 10.0
+var _regen_accum: float = 0.0
+var _blade_hit: Array[Enemy] = []
+var _slowmo_time: float = 0.0
 var nearby_pickup: Pickup
+var nearby_merchant: Merchant
 var bob_time: float = 0.0
 
 var _coyote: float = 0.0
@@ -117,7 +125,70 @@ func _ready() -> void:
 	weapons.setup(self)
 
 	EventBus.camera_shake.connect(add_trauma)
+	EventBus.enemy_killed.connect(_on_enemy_killed)
+	RunManager.modifiers_changed.connect(refresh_stats)
+	refresh_stats()
+	dash_charges = max_dash_charges()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# --- Run modifiers ----------------------------------------------------------------------
+
+func stat(name: StringName, base: float = 0.0) -> float:
+	return RunManager.stat(name, base)
+
+
+## Applies max health / armor changes from perks and implants (increases also heal).
+func refresh_stats() -> void:
+	var new_hp: float = stat(Stat.MAX_HEALTH, max_health)
+	var new_armor: float = stat(Stat.MAX_ARMOR, max_armor)
+	if new_hp > health.max_health:
+		health.health += new_hp - health.max_health
+	if new_armor > health.max_armor:
+		health.armor += new_armor - health.max_armor
+	health.max_health = new_hp
+	health.max_armor = new_armor
+	health.health = minf(health.health, new_hp)
+	health.armor = minf(health.armor, new_armor)
+	if tactical != null:
+		tactical_charges = mini(tactical_charges, max_tactical_charges())
+
+
+func max_dash_charges() -> int:
+	return 1 + int(stat(Stat.DASH_CHARGES))
+
+
+func current_dash_cooldown() -> float:
+	return dash_cooldown * maxf(0.3, 1.0 + RunManager.stats.get_mult(Stat.DASH_COOLDOWN))
+
+
+## 0..1 progress of the dash recharge (1 = full).
+func dash_ratio() -> float:
+	if dash_charges >= max_dash_charges():
+		return 1.0
+	return 1.0 - dash_cooldown_left / current_dash_cooldown()
+
+
+func max_tactical_charges() -> int:
+	return (tactical.max_charges if tactical != null else 0) + int(stat(Stat.TACTICAL_CHARGES))
+
+
+func set_tactical(t: TacticalData) -> void:
+	tactical = t
+	tactical_charges = max_tactical_charges()
+
+
+func add_tactical_charge(n: int = 1) -> void:
+	tactical_charges = mini(max_tactical_charges(), tactical_charges + n)
+
+
+func _on_enemy_killed(_e: Node3D) -> void:
+	var armor: float = stat(Stat.ARMOR_ON_KILL)
+	if armor > 0.0:
+		health.add_armor(armor)
+	var heal: float = stat(Stat.HEAL_ON_KILL)
+	if heal > 0.0:
+		health.heal(heal)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -142,8 +213,16 @@ func _physics_process(delta: float) -> void:
 		return
 	_gamepad_look(delta)
 
-	dash_cooldown_left = maxf(0.0, dash_cooldown_left - delta)
+	if dash_charges < max_dash_charges():
+		dash_cooldown_left -= delta
+		if dash_cooldown_left <= 0.0:
+			dash_charges += 1
+			dash_cooldown_left = current_dash_cooldown() if dash_charges < max_dash_charges() else 0.0
 	_fire_block_sprint = maxf(0.0, _fire_block_sprint - delta)
+	_update_regen(delta)
+	_update_slowmo(delta)
+	if Input.is_action_just_pressed("tactical"):
+		_use_tactical()
 	_jump_buffer = maxf(0.0, _jump_buffer - delta)
 
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -166,13 +245,18 @@ func _physics_process(delta: float) -> void:
 		and not Input.is_action_pressed("crouch") and not weapons.is_aiming() and _fire_block_sprint <= 0.0
 
 	# Dash
-	if Input.is_action_just_pressed("dash") and dash_cooldown_left <= 0.0:
+	if Input.is_action_just_pressed("dash") and dash_charges > 0:
 		_dash_dir = wish.normalized() if wish.length() > 0.1 else -global_basis.z
 		_dash_dir.y = 0.0
 		_dash_dir = _dash_dir.normalized()
 		_dash_timer = dash_time
-		dash_cooldown_left = dash_cooldown
+		if dash_charges >= max_dash_charges():
+			dash_cooldown_left = current_dash_cooldown()
+		dash_charges -= 1
 		is_dashing = true
+		_blade_hit.clear()
+		if stat(Stat.DASH_RELOAD) > 0.0:
+			weapons.instant_reload()
 		_fov_kick = 1.0
 		if is_sliding:
 			_stop_slide()
@@ -192,6 +276,7 @@ func _physics_process(delta: float) -> void:
 	if _dash_timer > 0.0:
 		_dash_timer -= delta
 		hvel = _dash_dir * dash_speed
+		_blade_dash_hits()
 		velocity.y = 0.0
 		if _dash_timer <= 0.0:
 			is_dashing = false
@@ -210,7 +295,7 @@ func _physics_process(delta: float) -> void:
 			target_speed = sprint_speed
 		elif is_crouching:
 			target_speed = crouch_speed
-		target_speed *= weapons.get_move_speed_mult()
+		target_speed *= weapons.get_move_speed_mult() * (1.0 + RunManager.stats.get_mult(Stat.MOVE_SPEED))
 		if on_floor:
 			var rate: float = ground_accel if wish.length() > 0.05 else ground_decel
 			hvel = hvel.move_toward(wish * target_speed, rate * delta)
@@ -231,6 +316,7 @@ func _physics_process(delta: float) -> void:
 			elif _air_jumps > 0:
 				_air_jumps -= 1
 				_jump(double_jump_velocity)
+				_shockwave_jump()
 				if wish.length() > 0.1:
 					hvel = wish.normalized() * maxf(hspeed, walk_speed)
 		if Input.is_action_just_released("jump") and velocity.y > 0.0:
@@ -415,7 +501,15 @@ func _update_interaction() -> void:
 		if d < best:
 			best = d
 			nearby_pickup = p
-	if nearby_pickup != null and Input.is_action_just_pressed("interact"):
+	nearby_merchant = null
+	for node: Node in get_tree().get_nodes_in_group("merchant"):
+		if global_position.distance_to((node as Node3D).global_position) < 3.5:
+			nearby_merchant = node as Merchant
+	if not Input.is_action_just_pressed("interact"):
+		return
+	if nearby_merchant != null:
+		EventBus.shop_requested.emit(nearby_merchant)
+	elif nearby_pickup != null:
 		nearby_pickup.collect(self)
 
 
@@ -424,10 +518,79 @@ func _update_interaction() -> void:
 func take_damage(info: DamageInfo) -> void:
 	if god_mode or health.is_dead:
 		return
+	_since_damage = 0.0
 	health.apply_damage(info)
 	EventBus.player_damaged.emit(info)
 	add_trauma(clampf(info.amount / 40.0, 0.15, 0.5))
 	AudioManager.play(&"hurt", -3.0)
+
+
+## Regeneration perk: heals after 3 s without taking damage.
+func _update_regen(delta: float) -> void:
+	_since_damage += delta
+	var regen: float = stat(Stat.REGEN)
+	if regen <= 0.0 or _since_damage < 3.0 or health.health >= health.max_health:
+		return
+	_regen_accum += regen * delta
+	if _regen_accum >= 1.0:
+		health.heal(floorf(_regen_accum))
+		_regen_accum -= floorf(_regen_accum)
+
+
+## "Helix reflexes" implant: time slows while aiming in the air.
+func _update_slowmo(delta: float) -> void:
+	var want: bool = stat(Stat.SLOW_AIM) > 0.0 and weapons.is_aiming() and not is_on_floor() and _slowmo_time < 2.0
+	if want:
+		_slowmo_time += delta / maxf(0.1, Engine.time_scale)
+	elif is_on_floor():
+		_slowmo_time = 0.0
+	var target: float = 0.4 if want else 1.0
+	Engine.time_scale = move_toward(Engine.time_scale, target, delta * 6.0 / maxf(0.1, Engine.time_scale))
+
+
+## "Blade dash" perk: damages enemies the dash goes through (once per dash).
+func _blade_dash_hits() -> void:
+	var dmg: float = stat(Stat.BLADE_DASH)
+	if dmg <= 0.0:
+		return
+	for n: Node in get_tree().get_nodes_in_group("enemy"):
+		var e: Enemy = n as Enemy
+		if e.state == Enemy.State.DEAD or _blade_hit.has(e):
+			continue
+		if Util.flat(e.global_position - global_position).length() < e.radius + 1.6:
+			_blade_hit.append(e)
+			var pos: Vector3 = e.global_position + Vector3.UP * e.height * 0.6
+			Fx.impact(pos, -_dash_dir, Color(0.4, 1.0, 0.6))
+			var killed: bool = Combat.damage_enemy(e, dmg, self, pos, false, Color(0.4, 1.0, 0.6))
+			EventBus.enemy_hit.emit(false, killed)
+
+
+## "Shockwave jump" perk: the double jump damages nearby enemies.
+func _shockwave_jump() -> void:
+	var dmg: float = stat(Stat.SHOCKWAVE_JUMP)
+	if dmg <= 0.0:
+		return
+	Fx.explosion(global_position + Vector3.UP * 0.3, 4.0, Color(0.4, 1.0, 0.6), 0.2)
+	Combat.area_damage(global_position + Vector3.UP * 0.5, 4.0, dmg, self, Color(0.4, 1.0, 0.6))
+
+
+func _use_tactical() -> void:
+	if tactical == null or tactical_charges <= 0:
+		AudioManager.play(&"deny", -8.0)
+		return
+	tactical_charges -= 1
+	if tactical.kind == TacticalData.Kind.MEDKIT:
+		health.heal(tactical.heal_amount)
+		AudioManager.play(&"pickup", -2.0)
+		Fx.explosion(global_position + Vector3.UP, 1.5, Color(0.3, 1.0, 0.4), 0.0)
+		return
+	var g: Grenade = Grenade.new()
+	g.data = tactical
+	get_parent().add_child(g)
+	var dir: Vector3 = -camera.global_basis.z
+	g.global_position = camera.global_position + dir * 0.6 + Vector3.DOWN * 0.15
+	g.linear_velocity = dir * 17.0 + Vector3.UP * 4.0 + Vector3(velocity.x, 0, velocity.z) * 0.5
+	AudioManager.play(&"throw", -4.0)
 
 
 func apply_knockback(impulse: Vector3) -> void:
@@ -460,7 +623,12 @@ func teleport(pos: Vector3, yaw: float = 0.0) -> void:
 	velocity = Vector3.ZERO
 
 
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
 func _on_died(_info: DamageInfo) -> void:
+	Engine.time_scale = 1.0
 	EventBus.player_died.emit()
 	weapons.visible = false
 	var tw: Tween = create_tween().set_parallel(true)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_4vn7j"]
+
+[resource]
+script = ExtResource("1_4vn7j")
+allowed_weapons = PackedStringArray("pistol", "assault_rifle")
+id = &"frenzy"
+display_name = "MOD_FRENZY"
+description = "MOD_FRENZY_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"endmag_rate": Vector2(0.4, 0)
+}
+display_value = 40.0
+color = Color(1, 0.6, 0.25, 1)

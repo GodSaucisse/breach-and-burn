@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_ojwxr"]
+
+[resource]
+script = ExtResource("1_ojwxr")
+allowed_weapons = PackedStringArray()
+id = &"piercing"
+display_name = "MOD_PIERCING"
+description = "MOD_PIERCING_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"pierce": Vector2(1, 0)
+}
+display_value = 1.0
+color = Color(1, 0.6, 0.25, 1)

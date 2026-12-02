@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_lc10l"]
+
+[resource]
+script = ExtResource("1_lc10l")
+allowed_weapons = PackedStringArray()
+id = &"vampiric"
+display_name = "MOD_VAMPIRIC"
+description = "MOD_VAMPIRIC_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"lifesteal": Vector2(0.04, 0)
+}
+display_value = 4.0
+color = Color(0.35, 0.6, 1, 1)

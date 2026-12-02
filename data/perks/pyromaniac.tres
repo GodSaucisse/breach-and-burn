@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_klred"]
+
+[resource]
+script = ExtResource("1_klred")
+id = &"pyromaniac"
+display_name = "MOD_PYROMANIAC"
+description = "MOD_PYROMANIAC_DESC"
+tags = PackedStringArray("fire")
+stats = {
+&"damage_vs_burning": Vector2(0, 0.25)
+}
+display_value = 25.0
+color = Color(1, 0.45, 0.1, 1)

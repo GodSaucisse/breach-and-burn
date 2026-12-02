@@ -8,4 +8,4 @@ id = &"courtyard"
 size = Vector2(26, 30)
 covers = Array[AABB]([AABB(-9, 0, -10, 4, 1.1, 1), AABB(5, 0, -10, 4, 1.1, 1), AABB(-2, 0, -17, 4, 2.2, 2), AABB(-11, 0, -23, 2, 1.1, 4), AABB(9, 0, -23, 2, 1.1, 4)])
 spawn_points = Array[Vector3]([Vector3(-9, 0, -27), Vector3(0, 0, -27), Vector3(9, 0, -27), Vector3(-6, 0, -20), Vector3(6, 0, -20)])
-waves = Array[String](["thug,thug,thug", "thug,thug,rifleman"])
+optional_covers = Array[AABB]([AABB(-3, 0, -6, 2, 1.1, 1), AABB(7, 0, -16, 2, 2, 2), AABB(-9, 0, -16, 2, 2, 2), AABB(1, 0, -24, 3, 1.1, 1)])

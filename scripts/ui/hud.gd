@@ -16,6 +16,10 @@ var _weapon_label: Label
 var _ammo_label: Label
 var _reload_label: Label
 var _dash_bar: ProgressBar
+var _dash_label: Label
+var _tactical_label: Label
+var _money_label: Label
+var _money_time: float = 0.0
 var _prompt: Label
 var _banner: Label
 var _subtitle: Label
@@ -68,14 +72,29 @@ func _ready() -> void:
 	_hp_bar = _bar(Color(0.35, 1.0, 0.45), 18)
 	left.add_child(_hp_bar)
 	var dash_row: HBoxContainer = HBoxContainer.new()
-	var dash_lbl: Label = _label(16)
-	dash_lbl.text = tr("HUD_DASH")
-	dash_row.add_child(dash_lbl)
+	_dash_label = _label(16)
+	_dash_label.text = tr("HUD_DASH")
+	dash_row.add_child(_dash_label)
 	_dash_bar = _bar(ACCENT, 6)
 	_dash_bar.custom_minimum_size.x = 110
 	_dash_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dash_row.add_child(_dash_bar)
 	left.add_child(dash_row)
+	_tactical_label = _label(18)
+	left.add_child(_tactical_label)
+	left.offset_top = -180
+
+	# Top-right: run money
+	_money_label = _label(30, HORIZONTAL_ALIGNMENT_RIGHT)
+	_money_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_money_label.offset_left = -400
+	_money_label.offset_right = -40
+	_money_label.offset_top = 30
+	_money_label.offset_bottom = 70
+	_money_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
+	_money_label.modulate.a = 0.0
+	root.add_child(_money_label)
+	RunManager.money_changed.connect(func(_m: int, _d: int) -> void: _money_time = 3.0)
 
 	# Bottom-right: weapon / ammo
 	var right: VBoxContainer = VBoxContainer.new()
@@ -100,7 +119,10 @@ func _ready() -> void:
 	_prompt.offset_left = -400
 	_prompt.offset_right = 400
 	_prompt.offset_top = 90
-	_prompt.offset_bottom = 130
+	_prompt.offset_bottom = 260
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prompt.add_theme_font_size_override("font_size", 22)
+	_prompt.add_theme_constant_override("outline_size", 9)
 	root.add_child(_prompt)
 	_banner = _label(46, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -211,14 +233,15 @@ func _process(delta: float) -> void:
 	_hp_bar.value = h.health / h.max_health
 	_armor_bar.value = h.armor / maxf(1.0, h.max_armor)
 	_hp_label.text = "%d  |  %d" % [ceili(h.health), ceili(h.armor)]
-	_dash_bar.value = 1.0 - player.dash_cooldown_left / player.dash_cooldown
+	_dash_bar.value = player.dash_ratio()
 
-	var slot: WeaponManager.WeaponSlot = player.weapons.current_slot()
+	var slot: WeaponInstance = player.weapons.current_slot()
 	if slot != null:
-		_weapon_label.text = tr(slot.data.display_name)
+		_weapon_label.text = slot.display_name()
+		_weapon_label.modulate = slot.color()
 		var reserve: String = tr("HUD_INFINITE") if slot.data.infinite_reserve else str(slot.reserve)
 		_ammo_label.text = "%d / %s" % [slot.mag, reserve]
-		_ammo_label.modulate = Color(1, 0.35, 0.25) if slot.mag <= slot.data.magazine_size / 4 else Color.WHITE
+		_ammo_label.modulate = Color(1, 0.35, 0.25) if slot.mag <= player.weapons.magazine_size(slot) / 4 else Color.WHITE
 		if player.weapons.reload_left > 0.0:
 			_reload_label.text = tr("HUD_RELOADING")
 		elif slot.mag == 0 and not slot.has_reserve():
@@ -226,10 +249,26 @@ func _process(delta: float) -> void:
 		else:
 			_reload_label.text = ""
 
-	if player.nearby_pickup != null and player.nearby_pickup.weapon != null:
-		_prompt.text = tr("PROMPT_PICKUP").format({"key": Settings.action_label(&"interact"), "name": tr(player.nearby_pickup.weapon.display_name)})
+	var key: String = Settings.action_label(&"interact")
+	if player.nearby_merchant != null:
+		_prompt.text = tr("PROMPT_MERCHANT").format({"key": key})
+		_prompt.modulate = Color(0.5, 1.0, 0.6)
+	elif player.nearby_pickup != null and player.nearby_pickup.weapon != null:
+		var w: WeaponInstance = player.nearby_pickup.weapon
+		_prompt.text = tr("PROMPT_PICKUP").format({"key": key, "name": w.display_name()}) + "\n" + w.describe()
+		_prompt.modulate = w.color().lightened(0.3)
 	else:
 		_prompt.text = ""
+
+	# Money (shown briefly when it changes) and tactical equipment
+	_money_time -= delta
+	_money_label.text = "%s %d" % [tr("HUD_MONEY"), RunManager.money]
+	_money_label.modulate.a = clampf(_money_time, 0.0, 1.0)
+	if player.tactical != null:
+		_tactical_label.text = "[%s] %s  ×%d" % [Settings.action_label(&"tactical"), tr(player.tactical.display_name), player.tactical_charges]
+		_tactical_label.modulate = Color.WHITE if player.tactical_charges > 0 else Color(1, 1, 1, 0.4)
+	var max_dash: int = player.max_dash_charges()
+	_dash_label.text = tr("HUD_DASH") + ("  %d/%d" % [player.dash_charges, max_dash] if max_dash > 1 else "")
 
 	if _boss != null and is_instance_valid(_boss):
 		_boss_bar.value = _boss.health.ratio()

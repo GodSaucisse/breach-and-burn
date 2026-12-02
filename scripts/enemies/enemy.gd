@@ -11,6 +11,7 @@ const HEALTH_BAR_SHADER: Shader = preload("res://assets/shaders/billboard_bar.gd
 
 var data: EnemyData
 var health: HealthComponent
+var status: StatusEffects
 var agent: NavigationAgent3D
 var player: Player
 var state: State = State.CHASE
@@ -67,8 +68,13 @@ func _ready() -> void:
 	add_child(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	status = StatusEffects.new()
+	status.enemy = self
+	add_child(status)
 
 	_build_visual(s)
+	if RunManager.stat(Stat.XRAY) > 0.0:
+		enable_xray()
 	_build_hurtboxes(s)
 
 	agent = NavigationAgent3D.new()
@@ -160,6 +166,7 @@ func _build_hurtboxes(s: float) -> void:
 	bc.position.y = height * 0.38
 	body.add_child(bc)
 	body.health = health
+	body.enemy = self
 	add_child(body)
 	_hurtboxes.append(body)
 
@@ -171,6 +178,7 @@ func _build_hurtboxes(s: float) -> void:
 	hc.position.y = height - 0.22 * s
 	head.add_child(hc)
 	head.health = health
+	head.enemy = self
 	head.is_weak_point = true
 	add_child(head)
 	_hurtboxes.append(head)
@@ -197,8 +205,8 @@ func _physics_process(delta: float) -> void:
 		_los_timer = 0.2
 	var to_player: Vector3 = Util.flat(player.global_position - global_position)
 	_telegraph = 0.0
-	if player.health.is_dead:
-		_set_hvel(Vector3.ZERO, delta)
+	if player.health.is_dead or status.is_shocked():
+		_set_hvel(Vector3.ZERO, delta * 3.0)
 	else:
 		_ai(delta, to_player.length(), to_player)
 	move_and_slide()
@@ -343,6 +351,10 @@ func _update_visuals(delta: float) -> void:
 	_visor_mat.emission_energy_multiplier = 1.5 + 10.0 * t * (0.7 + 0.3 * sin(_state_time * 40.0))
 	if _hit_flash > 0.0:
 		_body_mat.albedo_color = Color(1.5, 1.5, 1.5)
+	elif status.is_shocked():
+		_body_mat.albedo_color = Color(0.5, 0.8, 1.6) if fmod(_state_time * 20.0, 1.0) < 0.5 else data.body_color
+	elif status.is_burning():
+		_body_mat.albedo_color = data.body_color.lerp(Color(1.6, 0.6, 0.1), 0.45 + 0.2 * sin(_state_time * 25.0))
 	else:
 		_body_mat.albedo_color = data.body_color.lerp(Color(1.0, 0.45, 0.2), t * 0.5)
 	if _laser != null:
@@ -358,6 +370,18 @@ func _update_visuals(delta: float) -> void:
 				b.x *= 0.5 + t
 				b.y *= 0.5 + t
 				_laser.global_transform = Transform3D(b, (from + to) * 0.5)
+
+
+## "Helix eye" implant: red silhouette visible through walls.
+func enable_xray() -> void:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.no_depth_test = true
+	m.albedo_color = Color(1.0, 0.15, 0.1, 0.3)
+	m.render_priority = -1
+	for c: Node in _visual.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).material_overlay = m
 
 
 func _on_damaged(_amount: float, _info: DamageInfo) -> void:
@@ -377,8 +401,14 @@ func _on_died(_info: DamageInfo) -> void:
 	if _laser != null:
 		_laser.visible = false
 	_visor_mat.emission_energy_multiplier = 0.0
+	RunManager.kills += 1
 	EventBus.enemy_killed.emit(self)
 	Pickup.drop_random(get_parent(), global_position, data.loot_chance)
+	Pickup.drop_money(get_parent(), global_position, data.money)
+	if RunManager.loot_rng.randf() < 0.04:
+		var w: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll_random(RunManager.loot_rng, 0.2))
+		get_parent().add_child(w)
+		w.global_position = global_position + Vector3(0, 0.8, 0)
 	var tw: Tween = create_tween()
 	tw.tween_property(_visual, "rotation:x", PI * 0.5, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(0.8)

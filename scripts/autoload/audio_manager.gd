@@ -91,6 +91,12 @@ func _build_placeholders() -> void:
 		&"pickup": func() -> AudioStreamWAV: return _arpeggio([660.0, 880.0, 1320.0], 0.06, 0.4),
 		&"room_clear": func() -> AudioStreamWAV: return _arpeggio([523.0, 659.0, 784.0, 1046.0], 0.09, 0.4),
 		&"boss_roar": func() -> AudioStreamWAV: return _noise_shot(1.2, 2.5, 0.06, 70.0, 1.0),
+		&"coin": func() -> AudioStreamWAV: return _two_tone(1320.0, 1980.0, 0.05, 0.35),
+		&"zap": func() -> AudioStreamWAV: return _noise_shot(0.2, 15.0, 0.95, 2400.0, 0.3),
+		&"throw": func() -> AudioStreamWAV: return _whoosh(0.2, false),
+		&"buy": func() -> AudioStreamWAV: return _arpeggio([880.0, 1320.0], 0.07, 0.4),
+		&"deny": func() -> AudioStreamWAV: return _tone(220.0, 180.0, 0.18, 8.0, 0.4),
+		&"perk": func() -> AudioStreamWAV: return _arpeggio([523.0, 784.0, 1046.0, 1568.0], 0.07, 0.4),
 	}
 	for key: StringName in defs:
 		var path: String = _find_file(key)

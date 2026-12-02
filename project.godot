@@ -142,7 +142,7 @@ pause={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation")
+locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/run.fr.translation", "res://data/i18n/run.en.translation")
 locale/fallback="fr"
 
 [layer_names]

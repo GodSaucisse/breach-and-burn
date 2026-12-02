@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_ssest"]
+
+[resource]
+script = ExtResource("1_ssest")
+allowed_weapons = PackedStringArray()
+id = &"volatile"
+display_name = "MOD_VOLATILE"
+description = "MOD_VOLATILE_DESC"
+tags = PackedStringArray("explosive")
+stats = {
+&"explode_on_kill": Vector2(40, 0)
+}
+display_value = 40.0
+color = Color(1, 0.3, 0.2, 1)

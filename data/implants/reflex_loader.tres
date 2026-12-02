@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_8igdc"]
+
+[resource]
+script = ExtResource("1_8igdc")
+id = &"reflex_loader"
+display_name = "MOD_REFLEX_LOADER"
+description = "MOD_REFLEX_LOADER_DESC"
+tags = PackedStringArray("ammo")
+stats = {
+&"dash_reload": Vector2(1, 0)
+}
+color = Color(0.2, 0.9, 1, 1)

@@ -99,7 +99,8 @@ func clear_all() -> void:
 		p.deactivate()
 
 
-func damage_number(pos: Vector3, amount: float, is_crit: bool) -> void:
+## `color` with alpha 0 = default (white, yellow for crits).
+func damage_number(pos: Vector3, amount: float, is_crit: bool, color: Color = Color(0, 0, 0, 0)) -> void:
 	var l: Label3D = _numbers[_i_num]
 	_i_num = (_i_num + 1) % _numbers.size()
 	if l.has_meta("tween"):
@@ -108,7 +109,9 @@ func damage_number(pos: Vector3, amount: float, is_crit: bool) -> void:
 			tw_old.kill()
 	l.text = str(int(round(amount)))
 	l.modulate = Color(1.0, 0.85, 0.1) if is_crit else Color(1, 1, 1)
-	l.font_size = 56 if is_crit else 40
+	if color.a > 0.0:
+		l.modulate = color
+	l.font_size = 56 if is_crit else (32 if color.a > 0.0 else 40)
 	l.global_position = pos + Vector3(randf_range(-0.3, 0.3), 0.2, randf_range(-0.3, 0.3))
 	l.scale = Vector3.ONE * (1.6 if is_crit else 1.2)
 	l.visible = true
@@ -157,7 +160,7 @@ func enemy_projectile(pos: Vector3, velocity: Vector3, damage: float, source: No
 
 
 ## Short-lived explosion flash (sphere + light).
-func explosion(pos: Vector3, radius: float, color: Color = Color(1.0, 0.55, 0.15)) -> void:
+func explosion(pos: Vector3, radius: float, color: Color = Color(1.0, 0.55, 0.15), shake: float = 0.5) -> void:
 	var root: Node3D = Node3D.new()
 	add_child(root)
 	root.global_position = pos
@@ -184,7 +187,8 @@ func explosion(pos: Vector3, radius: float, color: Color = Color(1.0, 0.55, 0.15
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.35)
 	tw.tween_property(light, "light_energy", 0.0, 0.4)
 	tw.chain().tween_callback(root.queue_free)
-	EventBus.camera_shake.emit(0.5)
+	if shake > 0.0:
+		EventBus.camera_shake.emit(shake)
 
 
 ## Red pillar shown where an enemy is about to spawn. Calls `on_done` after `duration`.

@@ -22,3 +22,5 @@ spread_deg = 2.5
 loot_chance = 0.35
 body_color = Color(0.22, 0.24, 0.3, 1)
 accent_color = Color(1, 0.18, 0.08, 1)
+money = 5
+threat = 1

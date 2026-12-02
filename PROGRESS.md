@@ -4,8 +4,26 @@
 
 ## Phase en cours
 
-**Phase 1 — Prototype jouable** : terminée, **en attente de validation par l'utilisateur** (critère : « tirer et se déplacer est fun »).
-Phase 0 : validée.
+**Phase 2 — Boucle roguelite** : terminée, **en attente de validation par l'utilisateur** (critère : « un run d'un secteur est complet et chaque run est différent »).
+Phases 0 et 1 : validées (phase 1 jugée « fun »).
+
+## Phase 2 — Ce qui est fait
+
+- **Run et seed** (`RunManager`) : seed affichée, deux flux RNG (génération / butin), argent du run, atouts, implants, jetons de relance, statistiques (salles, éliminations, dégâts, argent, durée). « Rejouer cette seed » relance la même génération.
+- **Système de statistiques** (`StatBlock`, `Stat`) : modificateurs additifs + multiplicatifs `(base + Σadd) × (1 + Σmult)`, combinant run (atouts, implants) et arme équipée (rareté, bonus, légendaire).
+- **Données** générées par `tools/gen_data.gd` (relancer pour régénérer ; **écrase** les fichiers) : 20 atouts (`data/perks`), 5 implants (`data/implants`), 10 bonus d'arme (`data/affixes`), 3 équipements tactiques (`data/tactical`).
+- **Armes** (`WeaponInstance`) : rareté commune/rare/épique/légendaire (dégâts ×1 / 1,12 / 1,25 / 1,4 ; 0/1/2/2 bonus), effet unique par légendaire (Dernier Mot, Orage, Souffle du Dragon, Perce-Monde), faisceau de couleur au sol, détail des bonus en approchant.
+- **Effets de combat** (`Combat`, `StatusEffects`) : brûlure, électrocution + arc en chaîne, perforation, ricochet (vers l'ennemi le plus proche), explosions sur critique / à l'élimination, vol de vie, cadence en fin de chargeur, munition non consommée, bonus contre ennemis en feu / électrocutés.
+- **Joueur** : vitesse, dash à charges, régénération, dash tranchant, bond sismique, armure/soin à l'élimination, implants (ralenti en visant en l'air, rechargement au dash, vision à travers les murs).
+- **Équipement tactique** (G) : grenade à fragmentation (départ), grenade incendiaire (zone de feu), médikit. +1 charge par salle nettoyée.
+- **Argent** : pièces lâchées par les ennemis (aimantées), affichage bref en haut à droite.
+- **Secteur généré** (`SectorGenerator`) : départ → 4 à 6 salles tirées parmi 7 modèles (`data/rooms/sector1/combat_*.tres`) → marchand → boss. Variantes de couvertures, teinte, vagues calculées par budget de menace croissant.
+- **Déroulé d'une salle** : portes verrouillées → vagues → récompense (argent, arme ou soins) → **choix d'1 atout parmi 3** (relance possible, pondéré vers les étiquettes déjà possédées = synergies) → porte suivante.
+- **Marchand** : 2 armes rares+, soin, armure, munitions, charge tactique, nouvel équipement, jeton de relance (prix qui montent).
+- **Après le boss** : choix d'1 implant parmi 3, puis **écran de bilan** (stats, seed, build, nouveau run / rejouer la seed / quitter).
+- **Tab** (maintenu) : détails du run (argent, seed, armes et bonus, atouts, implants, tactique).
+- **Debug** : F6 = +100 $, `--seed=N`, `--room=boss`, `--money=N`, `--show=perk|implant|shop|end|weapon`.
+- **Tests** : l'intégration couvre génération déterministe, raretés, atouts, flux de salle + choix, brûlure, grenade, argent, boutique, boss → implant → bilan.
 
 ## Phase 1 — Ce qui est fait
 
@@ -51,8 +69,10 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 - **Manette** : saut A, accroupi B, recharger X, arme suivante Y, sprint L3, dash R3, tactique LB, capacité RB, tir RT, visée LT, interagir croix haut, détails Back, pause Start. (À revoir en phase 3.)
 - **Ennemis** : tirent des projectiles lents et visibles (pas de hitscan) pour que tout soit esquivable ; le joueur tire en hitscan.
 - **Autoloads** ajoutés : `Debug` (outils debug) et `Fx` (effets visuels mutualisés : chiffres de dégâts, traçantes, impacts, projectiles ennemis).
-- **Salles du prototype** : enchaînement fixe (départ → cour → entrepôt → place → boss). La génération par seed arrive en phase 2 (le RNG à seed est déjà branché pour les points d'apparition).
-- **Arme de départ** : fusil d'assaut + pistolet (munitions infinies au pistolet).
+- **Arme de départ** : fusil d'assaut + pistolet communs, grenade à fragmentation ; 2 armes rares+ aléatoires sur les présentoirs de la salle de départ.
+- **Marchand placé avant le boss** (un seul secteur pour l'instant) ; avec 4 secteurs il sera entre les secteurs.
+- **Implant après le boss** : le run s'arrête juste après pour l'instant (1 secteur) ; les implants deviendront utiles quand les secteurs 2 à 4 existeront.
+- **Ennemis élites** : pas encore (prévus avec la faction milice complète en phase 3).
 - **Export macOS universel** : nécessite `textures/vram_compression/import_etc2_astc=true` (activé).
 - **CI** : le workflow GitHub Actions passe (tests + export des 3 plateformes). Aucune release publiée pour l'instant : créer un tag `v0.1.0` pour publier la première version de test.
 
@@ -65,4 +85,4 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Prochaine étape
 
-Phase 2 — Boucle roguelite (après validation de la phase 1).
+Phase 3 — Tranche verticale secteur 1 « Ville en ruines » (après validation de la phase 2).

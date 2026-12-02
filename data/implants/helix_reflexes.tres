@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_fu2d4"]
+
+[resource]
+script = ExtResource("1_fu2d4")
+id = &"helix_reflexes"
+display_name = "MOD_HELIX_REFLEXES"
+description = "MOD_HELIX_REFLEXES_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"slow_aim": Vector2(1, 0)
+}
+color = Color(0.2, 0.9, 1, 1)

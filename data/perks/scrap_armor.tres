@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_5co48"]
+
+[resource]
+script = ExtResource("1_5co48")
+id = &"scrap_armor"
+display_name = "MOD_SCRAP_ARMOR"
+description = "MOD_SCRAP_ARMOR_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"armor_on_kill": Vector2(5, 0)
+}
+display_value = 5.0
+color = Color(0.35, 0.6, 1, 1)

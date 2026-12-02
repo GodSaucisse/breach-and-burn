@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_twpde"]
+
+[resource]
+script = ExtResource("1_twpde")
+id = &"twin_thrusters"
+display_name = "MOD_TWIN_THRUSTERS"
+description = "MOD_TWIN_THRUSTERS_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"dash_charges": Vector2(1, 0)
+}
+display_value = 2.0
+color = Color(0.2, 0.9, 1, 1)

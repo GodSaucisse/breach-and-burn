@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_4x8t6"]
+
+[resource]
+script = ExtResource("1_4x8t6")
+id = &"firepower"
+display_name = "MOD_FIREPOWER"
+description = "MOD_FIREPOWER_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"damage": Vector2(0, 0.15)
+}
+display_value = 15.0
+color = Color(1, 0.6, 0.25, 1)

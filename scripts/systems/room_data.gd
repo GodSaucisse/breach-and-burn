@@ -3,7 +3,12 @@ extends Resource
 ## Layout + encounter of one room.
 ## Local space: floor at y=0, entrance wall at z=0, the room extends toward -Z, doors centered on x=0.
 
+enum Kind { START, COMBAT, MERCHANT, BOSS }
+
 @export var id: StringName = &""
+@export var kind: Kind = Kind.COMBAT
+## Extra covers, each kept with 50% chance by the sector generator (decor variants).
+@export var optional_covers: Array[AABB] = []
 ## Width (x) and depth (z) in meters.
 @export var size: Vector2 = Vector2(24, 28)
 @export var wall_height: float = 7.0

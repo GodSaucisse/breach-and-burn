@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_17cy5"]
+
+[resource]
+script = ExtResource("1_17cy5")
+id = &"helix_eye"
+display_name = "MOD_HELIX_EYE"
+description = "MOD_HELIX_EYE_DESC"
+tags = PackedStringArray("crit")
+stats = {
+&"crit_damage": Vector2(0, 0.25),
+&"xray": Vector2(1, 0)
+}
+display_value = 25.0
+color = Color(0.2, 0.9, 1, 1)

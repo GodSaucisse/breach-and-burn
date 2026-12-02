@@ -1,16 +1,14 @@
 [gd_resource type="Resource" script_class="RoomData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/weapons/shotgun.tres" id="2"]
-[ext_resource type="Resource" path="res://data/weapons/sniper.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 id = &"start"
+kind = 0
 size = Vector2(18, 18)
 wall_height = 8.0
 has_entrance = false
 covers = Array[AABB]([AABB(-6, 0, -9, 1.6, 1, 1.6), AABB(4.4, 0, -9, 1.6, 1, 1.6)])
-weapon_pickups = Array[Resource]([ExtResource("2"), ExtResource("3")])
-pickup_points = Array[Vector3]([Vector3(-5.2, 1.5, -8.2), Vector3(5.2, 1.5, -8.2)])
 hint_key = "HINT_CONTROLS"
+pickup_points = Array[Vector3]([Vector3(-5.2, 1.5, -8.2), Vector3(5.2, 1.5, -8.2)])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_bnjjs"]
+
+[resource]
+script = ExtResource("1_bnjjs")
+allowed_weapons = PackedStringArray("pistol", "assault_rifle", "sniper")
+id = &"ricochet"
+display_name = "MOD_RICOCHET"
+description = "MOD_RICOCHET_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"ricochet": Vector2(1, 0)
+}
+color = Color(1, 0.6, 0.25, 1)

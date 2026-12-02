@@ -29,3 +29,5 @@ melee_damage = 30.0
 loot_chance = 0.0
 body_color = Color(0.18, 0.18, 0.22, 1)
 accent_color = Color(1, 0.2, 0.05, 1)
+money = 120
+threat = 10

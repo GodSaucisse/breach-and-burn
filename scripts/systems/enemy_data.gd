@@ -38,6 +38,10 @@ enum Behavior { RANGED, CHARGER, BOSS }
 
 @export_group("Loot")
 @export var loot_chance: float = 0.35
+## Run money dropped on death.
+@export var money: int = 6
+## Cost in the wave budget of the sector generator.
+@export var threat: int = 1
 
 @export_group("Visual")
 ## Optional custom model scene. Procedural capsule body if empty.

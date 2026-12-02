@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/affix_data.gd" id="1_38ti6"]
+
+[resource]
+script = ExtResource("1_38ti6")
+allowed_weapons = PackedStringArray()
+id = &"extended_mag"
+display_name = "MOD_EXTENDED_MAG"
+description = "MOD_EXTENDED_MAG_DESC"
+tags = PackedStringArray("ammo")
+stats = {
+&"magazine": Vector2(0, 0.4)
+}
+display_value = 40.0
+color = Color(0.85, 0.8, 0.6, 1)

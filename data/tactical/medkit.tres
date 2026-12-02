@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TacticalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tactical_data.gd" id="1_jq4wb"]
+
+[resource]
+script = ExtResource("1_jq4wb")
+id = &"medkit"
+display_name = "TACTICAL_MEDKIT"
+description = "TACTICAL_MEDKIT_DESC"
+kind = 2
+color = Color(0.3, 1, 0.4, 1)

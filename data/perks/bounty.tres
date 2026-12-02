@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_fl0j4"]
+
+[resource]
+script = ExtResource("1_fl0j4")
+id = &"bounty"
+display_name = "MOD_BOUNTY"
+description = "MOD_BOUNTY_DESC"
+tags = PackedStringArray("economy")
+stats = {
+&"money_gain": Vector2(0, 0.2)
+}
+display_value = 20.0
+color = Color(1, 0.8, 0.3, 1)

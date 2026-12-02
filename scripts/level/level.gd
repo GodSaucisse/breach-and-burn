@@ -12,10 +12,12 @@ const NAV_GROUP: StringName = &"nav_source"
 var rooms: Array[Room] = []
 var nav_region: NavigationRegion3D
 var _geometry: Node3D
+var _rng: RandomNumberGenerator
 
 
 func build(room_datas: Array[RoomData], rng: RandomNumberGenerator) -> void:
 	add_to_group("level")
+	_rng = rng
 	nav_region = NavigationRegion3D.new()
 	nav_region.name = "Navigation"
 	add_child(nav_region)
@@ -112,10 +114,17 @@ func _build_room(room: Room, has_exit: bool) -> void:
 	light.light_color = Color(1.0, 0.85, 0.65)
 	room.add_child(light)
 	# Weapon pickups
-	for i: int in mini(rd.weapon_pickups.size(), rd.pickup_points.size()):
-		var p: Pickup = Pickup.create(Pickup.Kind.WEAPON, rd.weapon_pickups[i] as WeaponData)
-		room.add_child(p)
-		p.position = rd.pickup_points[i]
+	# Start room: random weapons on the pedestals.
+	if rd.kind == RoomData.Kind.START:
+		for pt: Vector3 in rd.pickup_points:
+			var p: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll_random(_rng, 0.0, Rarity.RARE))
+			room.add_child(p)
+			p.position = pt
+	# Merchant room
+	if rd.kind == RoomData.Kind.MERCHANT:
+		var m: Merchant = Merchant.new()
+		m.position = Vector3(3.0, 0.0, -d + 3.0)
+		room.add_child(m)
 	# Hint text on the back wall
 	if rd.hint_key != "":
 		var label: Label3D = Label3D.new()
@@ -181,8 +190,9 @@ func _door(room: Room, local_pos: Vector3) -> Door:
 
 func _key_names() -> Dictionary:
 	var names: Dictionary = {"move": Settings.movement_label()}
-	for a: String in ["jump", "sprint", "crouch", "dash", "fire", "aim", "reload", "interact", "pause"]:
+	for a: String in ["jump", "sprint", "crouch", "dash", "fire", "aim", "reload", "interact", "pause", "tactical"]:
 		names[a] = Settings.action_label(StringName(a))
+	names["details"] = Settings.action_label(&"run_details")
 	return names
 
 

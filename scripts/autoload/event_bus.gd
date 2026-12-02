@@ -17,3 +17,5 @@ signal boss_defeated
 signal subtitle(speaker_key: String, text_key: String)
 ## Big centered message (already translated text).
 signal banner(text: String)
+## Player pressed interact next to the merchant.
+signal shop_requested(merchant: Node3D)

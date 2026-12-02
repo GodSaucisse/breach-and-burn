@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TacticalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/tactical_data.gd" id="1_jddf6"]
+
+[resource]
+script = ExtResource("1_jddf6")
+id = &"incendiary"
+display_name = "TACTICAL_INCENDIARY"
+description = "TACTICAL_INCENDIARY_DESC"
+kind = 1
+damage = 14.0
+radius = 4.5
+color = Color(1, 0.4, 0.1, 1)

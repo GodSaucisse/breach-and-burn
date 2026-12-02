@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_kcwmt"]
+
+[resource]
+script = ExtResource("1_kcwmt")
+id = &"shockwave_jump"
+display_name = "MOD_SHOCKWAVE_JUMP"
+description = "MOD_SHOCKWAVE_JUMP_DESC"
+tags = PackedStringArray("mobility", "explosive")
+stats = {
+&"shockwave_jump": Vector2(35, 0)
+}
+display_value = 35.0
+color = Color(0.4, 1, 0.6, 1)

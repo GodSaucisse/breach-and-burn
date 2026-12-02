@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"alley"
+size = Vector2(16, 40)
+wall_height = 9.0
+floor_color = Color(0.55, 0.45, 0.36, 1)
+wall_color = Color(0.72, 0.52, 0.4, 1)
+cover_color = Color(0.5, 0.3, 0.22, 1)
+covers = Array[AABB]([AABB(-8, 0, -12, 4, 1.1, 1), AABB(4, 0, -18, 4, 1.1, 1), AABB(-8, 0, -26, 5, 2, 3), AABB(3, 0, -32, 2, 1.1, 2)])
+optional_covers = Array[AABB]([AABB(-1, 0, -8, 2, 1.1, 1), AABB(5, 0, -25, 3, 2.2, 2), AABB(-3, 0, -35, 2, 1.1, 1)])
+spawn_points = Array[Vector3]([Vector3(-5, 0, -36), Vector3(5, 0, -37), Vector3(0, 0, -30), Vector3(-6, 2, -27.5), Vector3(5, 0, -22)])
