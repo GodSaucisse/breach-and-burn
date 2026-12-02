@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grenadier"
+display_name = "ENEMY_GRENADIER"
+model_scene = ExtResource("m1")
+behavior = 3
+max_health = 90.0
+move_speed = 3.8
+preferred_distance = 15.0
+attack_range = 24.0
+attack_cooldown = 2.8
+windup_time = 0.8
+zone_type = 1
+zone_radius = 3.5
+throw_time = 1.1
+money = 10
+threat = 2
+body_color = Color(0.32, 0.3, 0.22, 1)
+accent_color = Color(1, 0.55, 0.1, 1)

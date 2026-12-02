@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://beeqlmocscti1"
+
+[deps]
+
+files=["res://data/i18n/sectors.fr.translation", "res://data/i18n/sectors.en.translation"]
+
+source_file="res://data/i18n/sectors.csv"
+dest_files=["res://data/i18n/sectors.fr.translation", "res://data/i18n/sectors.en.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

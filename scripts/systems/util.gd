@@ -104,6 +104,10 @@ static func stylize_model(node: Node) -> void:
 		if mi.mesh != null:
 			for s: int in mi.mesh.get_surface_count():
 				var src: Material = mi.get_active_material(s)
+				if src != null and src.resource_name.begins_with("emit") and src is StandardMaterial3D:
+					var ec: Color = (src as StandardMaterial3D).albedo_color
+					mi.set_surface_override_material(s, material(Color(ec.r, ec.g, ec.b), 3.0, true))
+					continue
 				if src != null and src.resource_name == "vc":
 					mi.set_surface_override_material(s, stylized_vertex_color())
 					continue

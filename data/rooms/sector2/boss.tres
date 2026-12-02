@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vulture_pad"
+kind = 3
+size = Vector2(46, 46)
+wall_height = 8.0
+floor_color = Color(0.4, 0.42, 0.4, 1)
+wall_color = Color(0.45, 0.5, 0.38, 1)
+cover_color = Color(0.4, 0.42, 0.32, 1)
+covers = Array[AABB]([AABB(-14, 0, -14, 4, 1.1, 1), AABB(10, 0, -14, 4, 1.1, 1), AABB(-3, 0, -24, 6, 1.6, 2), AABB(-14, 0, -34, 4, 2.2, 3), AABB(10, 0, -34, 4, 2.2, 3)])
+spawn_points = Array[Vector3]([Vector3(-18, 0, -40), Vector3(18, 0, -40), Vector3(0, 0, -42), Vector3(-18, 0, -20), Vector3(18, 0, -20)])
+boss_id = &"vulture"
+boss_spawn = Vector3(0, 0, -30)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"soldier"
+display_name = "ENEMY_SOLDIER"
+model_scene = ExtResource("m1")
+behavior = 4
+max_health = 95.0
+move_speed = 4.2
+preferred_distance = 13.0
+attack_range = 30.0
+damage = 8.0
+projectile_speed = 34.0
+burst_count = 3
+burst_interval = 0.12
+attack_cooldown = 1.9
+windup_time = 0.6
+spread_deg = 2.0
+can_grenade = true
+money = 8
+threat = 2
+body_color = Color(0.3, 0.35, 0.22, 1)
+accent_color = Color(1, 0.2, 0.1, 1)

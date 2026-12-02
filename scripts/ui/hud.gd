@@ -198,6 +198,18 @@ func _ready() -> void:
 	EventBus.boss_defeated.connect(func() -> void: _boss_box.visible = false)
 	EventBus.banner.connect(show_banner)
 	EventBus.subtitle.connect(show_subtitle)
+	# Flashbang: white screen that fades out.
+	var flash: ColorRect = ColorRect.new()
+	flash.color = Color(1, 1, 1, 0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	EventBus.flashbang.connect(func(intensity: float) -> void:
+		flash.color.a = intensity
+		AudioManager.play(&"windup", 4.0, 0.0)
+		var tw: Tween = create_tween()
+		tw.tween_interval(0.4 * intensity)
+		tw.tween_property(flash, "color:a", 0.0, 2.2 * intensity))
 
 
 func _label(font_size: int, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:

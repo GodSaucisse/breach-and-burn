@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/dog.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog"
+display_name = "ENEMY_DOG"
+model_scene = ExtResource("m1")
+behavior = 1
+max_health = 55.0
+move_speed = 8.5
+scale_factor = 0.8
+attack_range = 2.4
+charge_range = 0.0
+attack_cooldown = 1.0
+windup_time = 0.35
+melee_attack = true
+melee_damage = 14.0
+elite_allowed = false
+loot_chance = 0.2
+money = 4
+threat = 1
+body_color = Color(0.35, 0.28, 0.2, 1)
+accent_color = Color(1, 0.2, 0.1, 1)

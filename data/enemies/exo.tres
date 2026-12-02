@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"exo"
+display_name = "ENEMY_EXO"
+model_scene = ExtResource("m1")
+behavior = 4
+max_health = 150.0
+move_speed = 4.8
+scale_factor = 1.12
+preferred_distance = 12.0
+attack_range = 32.0
+damage = 9.0
+projectile_speed = 42.0
+burst_count = 4
+burst_interval = 0.1
+attack_cooldown = 1.7
+windup_time = 0.55
+spread_deg = 1.5
+can_grenade = true
+projectile_color = Color(0.4, 1.8, 2.4, 1)
+money = 12
+threat = 2
+body_color = Color(0.85, 0.87, 0.9, 1)
+accent_color = Color(0.2, 0.9, 1, 1)

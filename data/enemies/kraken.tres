@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_kraken.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"kraken"
+display_name = "BOSS_KRAKEN"
+behavior = 2
+controller = ExtResource("2")
+max_health = 5200.0
+move_speed = 4.5
+scale_factor = 2.3
+damage = 10.0
+projectile_speed = 38.0
+charge_speed = 18.0
+charge_duration = 1.4
+melee_damage = 35.0
+attack_range = 60.0
+elite_allowed = false
+loot_chance = 0.0
+money = 250
+threat = 30
+body_color = Color(0.15, 0.17, 0.22, 1)
+accent_color = Color(1, 0.45, 0.05, 1)
+projectile_color = Color(2.5, 1.2, 0.3, 1)

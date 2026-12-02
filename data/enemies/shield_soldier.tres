@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shield_soldier"
+display_name = "ENEMY_SHIELD_SOLDIER"
+model_scene = ExtResource("m1")
+behavior = 0
+max_health = 140.0
+move_speed = 3.2
+scale_factor = 1.08
+preferred_distance = 6.0
+attack_range = 16.0
+damage = 9.0
+projectile_speed = 30.0
+burst_count = 2
+burst_interval = 0.3
+attack_cooldown = 1.8
+windup_time = 0.6
+spread_deg = 2.0
+front_shield = true
+money = 12
+threat = 3
+body_color = Color(0.25, 0.28, 0.25, 1)
+accent_color = Color(0.4, 0.6, 0.9, 1)

@@ -153,10 +153,10 @@ func impact(pos: Vector3, normal: Vector3, color: Color) -> void:
 	p.restart()
 
 
-func enemy_projectile(pos: Vector3, velocity: Vector3, damage: float, source: Node3D) -> void:
+func enemy_projectile(pos: Vector3, velocity: Vector3, damage: float, source: Node3D, radius: float = 0.0, color: Color = Color(2.2, 0.9, 0.25)) -> void:
 	var pr: EnemyProjectile = _projectiles[_i_proj]
 	_i_proj = (_i_proj + 1) % _projectiles.size()
-	pr.fire(pos, velocity, damage, source)
+	pr.fire(pos, velocity, damage, source, radius, color)
 
 
 ## Short-lived explosion flash (sphere + light).

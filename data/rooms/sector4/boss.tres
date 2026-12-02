@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"prometheus_core"
+kind = 3
+size = Vector2(44, 46)
+wall_height = 12.0
+floor_color = Color(0.82, 0.84, 0.86, 1)
+wall_color = Color(0.9, 0.92, 0.94, 1)
+cover_color = Color(0.75, 0.8, 0.84, 1)
+covers = Array[AABB]([AABB(-14, 0, -14, 3, 4, 3), AABB(11, 0, -14, 3, 4, 3), AABB(-14, 0, -34, 3, 4, 3), AABB(11, 0, -34, 3, 4, 3), AABB(-3, 0, -24, 6, 1.2, 1)])
+spawn_points = Array[Vector3]([Vector3(-18, 0, -42), Vector3(18, 0, -42), Vector3(0, 0, -43), Vector3(-18, 0, -24), Vector3(18, 0, -24)])
+boss_id = &"prometheus"
+boss_spawn = Vector3(0, 0, -34)

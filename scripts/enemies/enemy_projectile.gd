@@ -34,7 +34,19 @@ func _ready() -> void:
 	deactivate()
 
 
-func fire(pos: Vector3, vel: Vector3, dmg: float, src: Node3D) -> void:
+var explode_radius: float = 0.0
+static var _mats: Dictionary = {}
+
+
+func fire(pos: Vector3, vel: Vector3, dmg: float, src: Node3D, radius: float = 0.0, color: Color = Color(2.2, 0.9, 0.25)) -> void:
+	explode_radius = radius
+	if not _mats.has(color):
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = color
+		_mats[color] = m
+	_mesh.material_override = _mats[color]
+	_mesh.scale = Vector3(2.0, 2.0, 4.0) if radius > 0.0 else Vector3(1.0, 1.0, 3.0)
 	global_position = pos
 	velocity = vel
 	damage = dmg
@@ -71,6 +83,18 @@ func _physics_process(delta: float) -> void:
 			var src: Node3D = source if is_instance_valid(source) else null
 			(col as Player).take_damage(DamageInfo.make(damage, src, from))
 		Fx.impact(hit["position"], hit["normal"], Color(1.0, 0.6, 0.2))
+		if explode_radius > 0.0:
+			_explode(hit["position"])
 		deactivate()
 		return
 	global_position = to
+
+
+## Rockets: area damage around the impact point.
+func _explode(pos: Vector3) -> void:
+	Fx.explosion(pos, explode_radius, Color(1.0, 0.5, 0.15), 0.25)
+	AudioManager.play_3d(&"explosion", pos, -2.0)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	if p != null and p.global_position.distance_to(pos) < explode_radius + 0.5:
+		var src: Node3D = source if is_instance_valid(source) else null
+		p.take_damage(DamageInfo.make(damage * 0.7, src, pos))

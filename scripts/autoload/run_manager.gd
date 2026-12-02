@@ -64,6 +64,8 @@ func current_operator() -> OperatorData:
 
 ## Helix Data earned during the run (saved when the run ends).
 var helix_earned: int = 0
+## Index of the current sector (0..3).
+var sector_index: int = 0
 
 
 func award_helix(amount: int) -> void:

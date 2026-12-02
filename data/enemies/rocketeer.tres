@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rocketeer"
+display_name = "ENEMY_ROCKETEER"
+model_scene = ExtResource("m1")
+behavior = 0
+max_health = 100.0
+move_speed = 3.4
+preferred_distance = 18.0
+attack_range = 35.0
+damage = 28.0
+projectile_speed = 16.0
+burst_count = 1
+attack_cooldown = 3.2
+windup_time = 1.0
+spread_deg = 0.5
+has_laser = true
+explode_radius = 3.0
+projectile_color = Color(2.5, 1.2, 0.3, 1)
+money = 12
+threat = 3
+body_color = Color(0.2, 0.22, 0.3, 1)
+accent_color = Color(1, 0.4, 0.05, 1)

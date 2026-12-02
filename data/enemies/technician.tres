@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"technician"
+display_name = "ENEMY_TECHNICIAN"
+model_scene = ExtResource("m1")
+behavior = 0
+max_health = 90.0
+move_speed = 4.0
+preferred_distance = 20.0
+attack_range = 28.0
+damage = 6.0
+projectile_speed = 38.0
+burst_count = 2
+attack_cooldown = 2.2
+windup_time = 0.6
+support = true
+aura = true
+projectile_color = Color(0.4, 1.8, 2.4, 1)
+loot_chance = 0.8
+money = 18
+threat = 3
+body_color = Color(0.75, 0.78, 0.82, 1)
+accent_color = Color(0.4, 1, 0.6, 1)

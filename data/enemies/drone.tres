@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/drone.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drone"
+display_name = "ENEMY_DRONE"
+model_scene = ExtResource("m1")
+behavior = 5
+max_health = 45.0
+move_speed = 6.0
+scale_factor = 0.9
+preferred_distance = 9.0
+attack_range = 22.0
+damage = 6.0
+projectile_speed = 40.0
+burst_count = 3
+burst_interval = 0.1
+attack_cooldown = 1.5
+windup_time = 0.45
+spread_deg = 2.5
+hover_height = 3.5
+projectile_color = Color(0.4, 1.8, 2.4, 1)
+elite_allowed = false
+loot_chance = 0.15
+money = 4
+threat = 1
+body_color = Color(0.9, 0.92, 0.94, 1)
+accent_color = Color(0.2, 0.95, 1, 1)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SectorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/sector_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"city"
+index = 0
+display_name = "SECTOR_1"
+radio_intro = "RADIO_START"
+rooms_dir = "res://data/rooms/sector1"
+combat_rooms_min = 4
+combat_rooms_max = 5
+enemy_pool = {"thug": 3.0, "rifleman": 2.0, "charger": 1.5, "molotov": 1.3, "sniper": 0.9, "technical": 0.35}
+max_per_wave = {"sniper": 2, "technical": 1, "molotov": 2}
+min_depth = {"technical": 2, "sniper": 1}
+base_budget = 5
+flank_ratio = 0.0
+theme = &"city"

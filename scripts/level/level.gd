@@ -13,10 +13,13 @@ var rooms: Array[Room] = []
 var nav_region: NavigationRegion3D
 var _geometry: Node3D
 var _rng: RandomNumberGenerator
+## Decor theme (city, military, port, helix) passed to CityDresser.
+var theme: StringName = &"city"
 
 
 func build(room_datas: Array[RoomData], rng: RandomNumberGenerator) -> void:
 	add_to_group("level")
+	CityDresser.theme = theme
 	_rng = rng
 	nav_region = NavigationRegion3D.new()
 	nav_region.name = "Navigation"
@@ -86,7 +89,8 @@ func _build_room(room: Room, has_exit: bool) -> void:
 	for c: AABB in rd.covers:
 		var center: Vector3 = c.position + c.size * 0.5
 		var tall: bool = c.size.y > 2.6
-		var cover_mat: Material = Util.stylized(Color(0.58, 0.36, 0.27), 1) if tall else Util.stylized(rd.cover_color.lerp(Color(0.55, 0.53, 0.5), 0.6), 5)
+		var tall_mat: Material = Util.stylized(Color(0.58, 0.36, 0.27), 1) if theme == &"city" else Util.stylized(rd.cover_color.lightened(0.1), 5)
+		var cover_mat: Material = tall_mat if tall else Util.stylized(rd.cover_color.lerp(Color(0.55, 0.53, 0.5), 0.6), 5)
 		var body: StaticBody3D = _box(Vector3(center.x, center.y, oz + center.z), c.size, cover_mat)
 		var box_mesh: MeshInstance3D = body.get_child(1) as MeshInstance3D
 		if rd.kind != RoomData.Kind.START and CityDresser.dress_cover(body, c.size, _rng):

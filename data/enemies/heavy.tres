@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heavy"
+display_name = "ENEMY_HEAVY"
+model_scene = ExtResource("m1")
+behavior = 1
+max_health = 320.0
+move_speed = 3.6
+scale_factor = 1.3
+attack_range = 8.0
+damage = 8.0
+pellets = 7
+projectile_speed = 30.0
+attack_cooldown = 1.6
+windup_time = 0.6
+spread_deg = 10.0
+charge_speed = 15.0
+charge_range = 14.0
+melee_damage = 30.0
+damage_taken = 0.75
+loot_chance = 0.8
+money = 25
+threat = 4
+body_color = Color(0.15, 0.16, 0.2, 1)
+accent_color = Color(1, 0.3, 0.05, 1)

@@ -2,7 +2,8 @@ class_name EnemyData
 extends Resource
 ## Static definition of an enemy type.
 
-enum Behavior { RANGED, CHARGER, BOSS, THROWER }
+enum Behavior { RANGED, CHARGER, BOSS, THROWER, TACTICAL, DRONE }
+enum Zone { FIRE, EXPLOSION, FLASH }
 
 @export var id: StringName = &""
 ## Translation key of the enemy name.
@@ -44,6 +45,25 @@ enum Behavior { RANGED, CHARGER, BOSS, THROWER }
 @export var throw_time: float = 1.0
 
 @export_group("Special")
+## Area type of thrown projectiles: fire zone (molotov), explosion (grenade), flashbang.
+@export var zone_type: Zone = Zone.FIRE
+## Projectiles explode on impact (rockets) with this radius (0 = normal bullet).
+@export var explode_radius: float = 0.0
+@export var projectile_color: Color = Color(2.2, 0.9, 0.25)
+## Bites / punches instead of shooting when attacking at close range (dogs, robots).
+@export var melee_attack: bool = false
+## Frontal shield: hits from the front deal only 20 %.
+@export var front_shield: bool = false
+## Officer aura: nearby allies hit harder and move faster; killing him disorganizes the squad.
+@export var aura: bool = false
+## Technician: repairs allies and deploys drones.
+@export var support: bool = false
+## Tactical units throw a grenade when the player stays hidden.
+@export var can_grenade: bool = false
+## Damage taken multiplier (heavy armor).
+@export var damage_taken: float = 1.0
+## Hover height for DRONE behavior.
+@export var hover_height: float = 4.0
 ## Uses an armed pickup truck visual/collision instead of a soldier.
 @export var vehicle: bool = false
 ## Spawns on the highest spawn points (rooftop snipers).

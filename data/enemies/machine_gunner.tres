@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"machine_gunner"
+display_name = "ENEMY_MACHINE_GUNNER"
+model_scene = ExtResource("m1")
+behavior = 0
+max_health = 130.0
+move_speed = 3.0
+scale_factor = 1.1
+preferred_distance = 18.0
+attack_range = 35.0
+damage = 6.0
+projectile_speed = 36.0
+burst_count = 14
+burst_interval = 0.08
+attack_cooldown = 2.6
+windup_time = 1.0
+spread_deg = 3.5
+has_laser = true
+money = 12
+threat = 3
+body_color = Color(0.26, 0.3, 0.2, 1)
+accent_color = Color(1, 0.35, 0.1, 1)

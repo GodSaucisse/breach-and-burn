@@ -118,8 +118,19 @@ def join_all(name, single_material=True):
     obj.name = name
     if single_material:
         bake_vertex_colors(obj)
+        # Glowing parts (materials named "emit_*") keep their own material; the rest uses "vc".
+        old = [s.material for s in obj.material_slots]
+        emit = [m for m in old if m is not None and m.name.startswith("emit")]
+        remap = {}
+        for i, m in enumerate(old):
+            remap[i] = (1 + emit.index(m)) if m in emit else 0
+        idx = [remap[p.material_index] for p in obj.data.polygons]
         obj.data.materials.clear()
         obj.data.materials.append(mat("vc", (1.0, 1.0, 1.0)))
+        for m in emit:
+            obj.data.materials.append(m)
+        for p, i in zip(obj.data.polygons, idx):
+            p.material_index = i
     return obj
 
 
@@ -455,6 +466,354 @@ def build_weapons():
     ])
 
 
+# --- Sector themes (same sizes as the city kit so CityDresser can swap them) -------------------------
+# facades: 4 x 8 m, front -Y. low covers: module size given in CityDresser. block: 2x2x2. vehicle: 1.8x4x1.5.
+
+OLIVE = (0.33, 0.37, 0.24)
+KHAKI = (0.55, 0.5, 0.36)
+CONC = (0.58, 0.58, 0.55)
+HAZARD = (0.95, 0.75, 0.1)
+
+
+def emit(name, rgb):
+    return mat("emit_" + name, rgb, 0.3)
+
+
+def military():
+    # Bunker wall: concrete, firing slits, camo net
+    reset()
+    c = mat("m_conc", CONC)
+    box("wall", (4.0, 0.6, 8.0), (0, 0.3, 4.0), c, 0.0)
+    box("base", (4.05, 0.8, 1.2), (0, 0.2, 0.6), mat("m_conc_dark", (0.45, 0.45, 0.43)), 0.04)
+    for x in (-1.0, 1.0):
+        box("slit", (1.1, 0.1, 0.25), (x, -0.02, 2.2), mat("dark", DARK), 0.0)
+    box("net", (4.0, 0.15, 2.0), (0, -0.1, 5.5), mat("m_camo", (0.28, 0.33, 0.2)), 0.05, rot=(math.radians(8), 0, 0))
+    box("stripe", (4.02, 0.62, 0.3), (0, 0.3, 3.2), mat("m_hazard", HAZARD), 0.0)
+    join_all("mil_bunker")
+    export("military/mil_bunker.glb")
+    # Barracks: prefab olive panels + windows
+    reset()
+    p = mat("m_olive", OLIVE)
+    box("wall", (4.0, 0.5, 8.0), (0, 0.25, 4.0), p, 0.0)
+    for z in (1.2, 3.6, 6.0):
+        box("rib%.1f" % z, (4.04, 0.56, 0.12), (0, 0.22, z), mat("m_olive_dark", (0.24, 0.27, 0.18)), 0.01)
+    for x in (-1.0, 1.0):
+        window(x, 4.7, 1.0, 0.9, None, prefix="mw%d" % int(x))
+    box("door", (1.1, 0.1, 2.1), (0, -0.02, 1.05), mat("m_door", (0.2, 0.22, 0.18)), 0.02)
+    box("sign", (1.4, 0.06, 0.4), (0, -0.05, 2.5), emit("mil_sign", (1.0, 0.85, 0.3)), 0.0)
+    join_all("mil_barracks")
+    export("military/mil_barracks.glb")
+    # Fence: concrete wall bottom + chain-link bars + barbed wire
+    reset()
+    box("low", (4.0, 0.5, 2.0), (0, 0.25, 1.0), mat("m_conc", CONC), 0.02)
+    bar = mat("m_metal", (0.35, 0.37, 0.38), 0.5, 0.6)
+    for i in range(9):
+        box("v%d" % i, (0.04, 0.04, 4.0), (-2.0 + i * 0.5, 0.05, 4.0), bar, 0.0)
+    for z in (2.6, 3.6, 4.6, 5.6):
+        box("h%.1f" % z, (4.0, 0.03, 0.03), (0, 0.05, z), bar, 0.0)
+    for i in range(16):
+        box("wire%d" % i, (0.25, 0.05, 0.05), (-1.9 + i * 0.25, 0.05, 6.1 + (i % 2) * 0.08), bar, 0.0, rot=(0, 0.6 if i % 2 else -0.6, 0))
+    join_all("mil_fence")
+    export("military/mil_fence.glb")
+    # Low cover: olive jersey barrier with hazard stripes (3 x 1.1 x 0.8)
+    reset()
+    o = mat("m_olive", OLIVE)
+    box("base", (3.0, 0.8, 0.3), (0, 0, 0.15), o, 0.03)
+    box("mid", (3.0, 0.5, 0.45), (0, 0, 0.52), o, 0.03)
+    box("top", (3.0, 0.3, 0.35), (0, 0, 0.92), o, 0.03)
+    for i in range(4):
+        box("hz%d" % i, (0.3, 0.52, 0.1), (-1.1 + i * 0.75, 0, 0.6), mat("m_hazard", HAZARD), 0.0, rot=(0, 0.6, 0))
+    join_all("mil_barrier")
+    export("military/mil_barrier.glb")
+    # Block 2x2x2: green ammo crates
+    reset()
+    g = mat("m_ammo", (0.25, 0.32, 0.18))
+    for i, (x, y, z, sx, sy, sz) in enumerate([(-0.5, 0, 0.35, 0.95, 1.9, 0.7), (0.5, 0, 0.35, 0.95, 1.9, 0.7), (0, -0.4, 1.05, 1.9, 0.95, 0.7), (0, 0.5, 1.05, 1.9, 0.9, 0.7), (0.2, 0, 1.7, 1.2, 1.4, 0.6)]):
+        box("ammo%d" % i, (sx, sy, sz), (x, y, z), g, 0.04)
+        box("lbl%d" % i, (sx * 0.4, 0.02, sz * 0.3), (x, y - sy / 2 - 0.01, z), mat("m_hazard", HAZARD), 0.0)
+    join_all("mil_ammo")
+    export("military/mil_ammo.glb")
+    # Vehicle: military truck (1.8 x 4 x 1.5)
+    reset()
+    box("chassis", (1.8, 4.0, 0.5), (0, 0, 0.55), o, 0.05)
+    box("cab", (1.7, 1.2, 0.8), (0, 1.3, 1.1), o, 0.08)
+    box("glass", (1.5, 0.05, 0.4), (0, 1.92, 1.2), mat("glass", GLASS, 0.3), 0.0)
+    box("tarp", (1.8, 2.6, 0.9), (0, -0.6, 1.25), mat("m_tarp", (0.42, 0.4, 0.3)), 0.12)
+    for x in (-0.85, 0.85):
+        for y in (-1.3, 0.0, 1.3):
+            cyl("w", 0.38, 0.3, (x, y, 0.38), mat("dark", DARK), rot=(0, math.radians(90), 0), verts=12)
+    join_all("mil_truck")
+    export("military/mil_truck.glb")
+    # Decor
+    reset()
+    for i, (x, y) in enumerate([(0, 0), (0.62, 0.1), (0.3, 0.55)]):
+        cyl("drum%d" % i, 0.3, 0.9, (x, y, 0.45), mat("m_drum", (0.3, 0.35, 0.22), 0.6, 0.3), verts=14)
+    join_all("mil_drums")
+    export("military/mil_drums.glb")
+    reset()
+    m = mat("m_metal", (0.35, 0.37, 0.38), 0.5, 0.6)
+    for r in ((0.6, 0, 0), (0, 0.6, 0), (0, 0, 0.6)):
+        box("beam", (1.6, 0.15, 0.15), (0, 0, 0.6), m, 0.01, rot=r)
+    join_all("mil_tank_trap")
+    export("military/mil_tank_trap.glb")
+
+
+def port():
+    # Warehouse: corrugated metal wall with big rolling door
+    reset()
+    blue = mat("p_metal", (0.25, 0.33, 0.45), 0.6, 0.3)
+    box("wall", (4.0, 0.5, 8.0), (0, 0.25, 4.0), blue, 0.0)
+    for i in range(10):
+        box("rib%d" % i, (0.08, 0.56, 8.0), (-1.8 + i * 0.4, 0.22, 4.0), mat("p_metal_dark", (0.18, 0.24, 0.34)), 0.0)
+    box("door", (2.8, 0.1, 3.4), (0, -0.04, 1.7), mat("p_door", (0.4, 0.42, 0.45)), 0.01)
+    box("neon", (2.0, 0.08, 0.15), (0, -0.08, 4.0), emit("neon_pink", (1.0, 0.25, 0.75)), 0.0)
+    join_all("port_warehouse")
+    export("port/port_warehouse.glb")
+    # Container stack facade (two stacked containers seen from the side)
+    reset()
+    cols = [(0.75, 0.2, 0.15), (0.15, 0.4, 0.6), (0.85, 0.55, 0.12), (0.2, 0.5, 0.3)]
+    for k, z in enumerate((1.3, 3.9, 6.5)):
+        c = mat("p_cont%d" % k, cols[(k + 1) % 4], 0.6, 0.2)
+        box("cont%d" % k, (4.0, 0.6, 2.55), (0, 0.3, z), c, 0.03)
+        for i in range(12):
+            box("cr%d_%d" % (k, i), (0.06, 0.64, 2.3), (-1.85 + i * 0.336, 0.28, z), mat("p_cont%d_d" % k, tuple(v * 0.7 for v in cols[(k + 1) % 4])), 0.0)
+    join_all("port_containers")
+    export("port/port_containers.glb")
+    # Low cover: wooden pallet stack (2 x 0.96 x 0.74 like sandbags)
+    reset()
+    w = mat("wood", WOOD)
+    for z in (0.12, 0.42, 0.72):
+        box("pal%.2f" % z, (2.0, 0.74, 0.12), (0, 0, z), w, 0.01)
+        for x in (-0.8, 0, 0.8):
+            box("blk", (0.15, 0.74, 0.16), (x, 0, z + 0.14), mat("wood_dark", WOOD_DARK), 0.01)
+    join_all("port_pallets")
+    export("port/port_pallets.glb")
+    # Block 2x2x2: small container end
+    reset()
+    c = mat("p_cont0", cols[0], 0.6, 0.2)
+    box("box", (2.0, 2.0, 2.0), (0, 0, 1.0), c, 0.04)
+    for i in range(7):
+        box("cr%d" % i, (0.06, 2.04, 1.8), (-0.9 + i * 0.3, 0, 1.0), mat("p_cont0_d", tuple(v * 0.7 for v in cols[0])), 0.0)
+    join_all("port_crate_big")
+    export("port/port_crate_big.glb")
+    # Vehicle slot: long container (1.8 x 4 x 1.5 proportions get scaled anyway)
+    reset()
+    c = mat("p_cont1", cols[1], 0.6, 0.2)
+    box("box", (1.8, 4.0, 1.5), (0, 0, 0.75), c, 0.04)
+    for i in range(14):
+        box("cr%d" % i, (1.84, 0.05, 1.35), (0, -1.85 + i * 0.285, 0.75), mat("p_cont1_d", tuple(v * 0.7 for v in cols[1])), 0.0)
+    box("logo", (0.02, 1.2, 0.3), (0.93, 0, 1.1), mat("p_logo", (0.95, 0.95, 0.9)), 0.0)
+    join_all("port_container")
+    export("port/port_container.glb")
+    # Decor: bollard, rope coil, neon lamp
+    reset()
+    cyl("b", 0.22, 0.6, (0, 0, 0.3), mat("p_bollard", (0.2, 0.22, 0.25), 0.5, 0.6), verts=12)
+    cyl("cap", 0.3, 0.1, (0, 0, 0.62), mat("p_bollard", (0.2, 0.22, 0.25), 0.5, 0.6), verts=12)
+    join_all("port_bollard")
+    export("port/port_bollard.glb")
+    reset()
+    m = mat("p_pole", (0.15, 0.16, 0.2), 0.5, 0.6)
+    cyl("pole", 0.08, 4.6, (0, 0, 2.3), m, verts=10)
+    box("arm", (0.08, 0.9, 0.08), (0, -0.45, 4.5), m, 0.01)
+    box("lamp", (0.3, 0.5, 0.12), (0, -0.85, 4.42), emit("neon_cyan", (0.3, 0.9, 1.0)), 0.02)
+    join_all("port_lamp")
+    export("port/port_lamp.glb")
+
+
+def helix():
+    white = mat("h_white", (0.9, 0.92, 0.94), 0.4)
+    grey = mat("h_grey", (0.6, 0.65, 0.7), 0.5)
+    cyan = emit("cyan", (0.2, 0.95, 1.0))
+    # Panel wall with light strips
+    reset()
+    box("wall", (4.0, 0.5, 8.0), (0, 0.25, 4.0), white, 0.0)
+    for z in (0.15, 2.5, 5.0):
+        box("seam%.1f" % z, (4.04, 0.54, 0.06), (0, 0.24, z), grey, 0.0)
+    box("strip", (3.6, 0.08, 0.08), (0, -0.04, 1.0), cyan, 0.0)
+    box("strip2", (0.08, 0.08, 4.0), (1.7, -0.04, 5.0), cyan, 0.0)
+    join_all("helix_panel")
+    export("helix/helix_panel.glb")
+    # Big window with Helix logo
+    reset()
+    box("wall", (4.0, 0.5, 8.0), (0, 0.25, 4.0), white, 0.0)
+    box("glass", (3.2, 0.08, 3.0), (0, -0.02, 4.2), mat("glass", (0.25, 0.45, 0.55), 0.2), 0.0)
+    box("frame", (3.4, 0.14, 0.12), (0, -0.05, 5.75), grey, 0.0)
+    box("frame2", (3.4, 0.14, 0.12), (0, -0.05, 2.65), grey, 0.0)
+    box("logo", (1.2, 0.06, 0.35), (0, -0.05, 6.6), cyan, 0.0)
+    join_all("helix_window")
+    export("helix/helix_window.glb")
+    # Holographic screen wall
+    reset()
+    box("wall", (4.0, 0.5, 8.0), (0, 0.25, 4.0), white, 0.0)
+    box("screen", (3.0, 0.06, 1.8), (0, -0.04, 3.4), emit("holo", (0.25, 0.7, 1.0)), 0.0)
+    box("bezel", (3.2, 0.12, 2.0), (0, 0.0, 3.4), grey, 0.02)
+    join_all("helix_screen")
+    export("helix/helix_screen.glb")
+    # Low cover: white barrier with cyan strip (3 x 1.1 x 0.8)
+    reset()
+    box("body", (3.0, 0.8, 1.0), (0, 0, 0.5), white, 0.12)
+    box("top", (2.9, 0.6, 0.12), (0, 0, 1.04), grey, 0.04)
+    box("strip", (2.6, 0.82, 0.06), (0, 0, 0.6), cyan, 0.0)
+    join_all("helix_barrier")
+    export("helix/helix_barrier.glb")
+    # Block: server racks
+    reset()
+    for x in (-0.5, 0.5):
+        box("rack", (0.95, 1.9, 1.95), (x, 0, 0.98), mat("h_dark", (0.15, 0.17, 0.2), 0.5), 0.03)
+        for z in (0.4, 0.8, 1.2, 1.6):
+            box("led", (0.6, 0.02, 0.04), (x, -0.96, z), cyan, 0.0)
+    join_all("helix_server")
+    export("helix/helix_server.glb")
+    # Vehicle slot: transport pod
+    reset()
+    box("pod", (1.8, 4.0, 1.3), (0, 0, 0.75), white, 0.3)
+    box("canopy", (1.4, 1.6, 0.5), (0, 0.8, 1.45), mat("glass", (0.25, 0.45, 0.55), 0.2), 0.15)
+    box("strip", (1.82, 3.6, 0.08), (0, 0, 0.5), cyan, 0.0)
+    join_all("helix_pod")
+    export("helix/helix_pod.glb")
+    # Decor: hologram pillar, planter
+    reset()
+    cyl("base", 0.4, 0.3, (0, 0, 0.15), grey, verts=16)
+    cyl("holo", 0.25, 1.6, (0, 0, 1.2), emit("holo", (0.25, 0.7, 1.0)), verts=6, radius_top=0.05)
+    join_all("helix_holo")
+    export("helix/helix_holo.glb")
+    reset()
+    box("pot", (0.8, 0.8, 0.6), (0, 0, 0.3), white, 0.08)
+    sphere("bush", 0.45, (0, 0, 0.9), mat("h_plant", (0.3, 0.6, 0.35)))
+    join_all("helix_plant")
+    export("helix/helix_plant.glb")
+
+
+# --- Creatures, machines and bosses (parts named for procedural animation) --------------------------
+
+def parent_all(children, parent):
+    for o in children:
+        o.parent = parent
+        o.matrix_parent_inverse = parent.matrix_world.inverted()
+
+
+def muzzle_at(loc, parent, name="Muzzle"):
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=loc)
+    m = bpy.context.active_object
+    m.name = name
+    if parent is not None:
+        m.parent = parent
+        m.matrix_parent_inverse = parent.matrix_world.inverted()
+    return m
+
+
+def creatures():
+    # Attack dog (faces +Y), legs named Leg_L / Leg_R (front) for the walk cycle
+    reset()
+    fur = mat("cloth", (0.35, 0.28, 0.2))
+    dark = mat("cloth_dark", (0.15, 0.12, 0.1))
+    vest = mat("accent", ACCENT)
+    body = part("Hips", [lambda: box("body", (0.32, 0.85, 0.35), (0, 0, 0.62), fur, 0.1),
+                         lambda: box("vest", (0.34, 0.45, 0.3), (0, 0.05, 0.66), vest, 0.05)], (0, 0, 0.6))
+    head = part("Head", [lambda: box("head", (0.24, 0.3, 0.24), (0, 0.55, 0.82), fur, 0.06),
+                         lambda: box("snout", (0.14, 0.18, 0.12), (0, 0.74, 0.76), dark, 0.03),
+                         lambda: box("earL", (0.05, 0.05, 0.12), (0.08, 0.5, 0.98), dark, 0.01),
+                         lambda: box("earR", (0.05, 0.05, 0.12), (-0.08, 0.5, 0.98), dark, 0.01)], (0, 0.42, 0.75))
+    legs = []
+    for nm, x, y in (("Leg_L", 0.11, 0.3), ("Leg_R", -0.11, 0.3), ("BackL", 0.11, -0.3), ("BackR", -0.11, -0.3)):
+        legs.append(part(nm, [lambda x=x, y=y: box("leg", (0.09, 0.09, 0.48), (x, y, 0.24), dark, 0.03)], (x, y, 0.48)))
+    parent_all([head] + legs, body)
+    export("characters/dog.glb")
+    # Helix attack drone: hovering quad, Muzzle under the nose
+    reset()
+    white = mat("cloth", (0.9, 0.92, 0.94))
+    grey = mat("cloth_dark", (0.4, 0.45, 0.5))
+    eye = mat("accent", (0.2, 0.95, 1.0))
+    core = part("Hips", [lambda: box("core", (0.5, 0.6, 0.22), (0, 0, 0), white, 0.08),
+                         lambda: box("eye", (0.2, 0.05, 0.08), (0, 0.31, 0.0), eye, 0.0)], (0, 0, 0))
+    rotors = []
+    for i, (x, y) in enumerate(((0.45, 0.45), (-0.45, 0.45), (0.45, -0.45), (-0.45, -0.45))):
+        rotors.append(part("Rotor%d" % i, [lambda x=x, y=y: cyl("r", 0.22, 0.03, (x, y, 0.1), grey, verts=10),
+                                            lambda x=x, y=y: box("arm", (abs(x) * 1.0, 0.06, 0.05), (x * 0.5, y * 0.5, 0.05), grey, 0.0, rot=(0, 0, math.atan2(y, x)))], (x, y, 0.1)))
+    parent_all(rotors, core)
+    muzzle_at((0, 0.4, -0.08), core)
+    export("characters/drone.glb")
+    # Security robot (humanoid, boxy)
+    reset()
+    shell = mat("cloth", (0.85, 0.86, 0.88))
+    joint = mat("cloth_dark", (0.25, 0.27, 0.3))
+    light = mat("accent", (0.2, 0.95, 1.0))
+    hips = part("Hips", [lambda: box("h", (0.5, 0.3, 0.25), (0, 0, 1.0), joint, 0.04)], (0, 0, 1.0))
+    legs = []
+    for side, x in (("L", 0.16), ("R", -0.16)):
+        legs.append(part("Leg_" + side, [lambda x=x: box("thigh", (0.22, 0.25, 0.5), (x, 0, 0.7), shell, 0.06),
+                                          lambda x=x: box("shin", (0.2, 0.25, 0.45), (x, 0.02, 0.25), shell, 0.06),
+                                          lambda x=x: box("foot", (0.24, 0.38, 0.1), (x, 0.06, 0.05), joint, 0.03)], (x, 0, 0.98)))
+    torso = part("Torso", [lambda: box("chest", (0.75, 0.45, 0.65), (0, 0, 1.45), shell, 0.1),
+                           lambda: box("core", (0.25, 0.05, 0.2), (0, 0.24, 1.45), light, 0.0)], (0, 0, 1.12))
+    head = part("Head", [lambda: box("head", (0.34, 0.34, 0.26), (0, 0, 1.94), shell, 0.06),
+                         lambda: box("visor", (0.28, 0.04, 0.07), (0, 0.18, 1.96), light, 0.0)], (0, 0, 1.8))
+    arms = []
+    for side, x in (("L", 0.48), ("R", -0.48)):
+        arms.append(part("Arm_" + side, [lambda x=x: box("arm", (0.2, 0.22, 0.6), (x, 0.05, 1.38), shell, 0.06),
+                                          lambda x=x: box("fist", (0.24, 0.26, 0.22), (x, 0.08, 1.0), joint, 0.05)], (x, 0, 1.68)))
+    parent_all(legs + [torso], hips)
+    parent_all(arms + [head], torso)
+    muzzle_at((-0.48, 0.3, 1.0), torso)
+    export("characters/robot.glb")
+
+
+def bosses():
+    # Vulture: militarized attack helicopter (faces +Y). Main rotor named Rotor, tail rotor TailRotor.
+    reset()
+    hull = mat("cloth", (0.3, 0.35, 0.25))
+    dark = mat("cloth_dark", (0.12, 0.13, 0.12))
+    red = mat("accent", ACCENT)
+    glass = mat("glass", (0.2, 0.35, 0.45), 0.2)
+    body = part("Hips", [lambda: box("cabin", (1.8, 4.0, 1.6), (0, 0.5, 0), hull, 0.3),
+                         lambda: box("nose", (1.2, 1.4, 1.0), (0, 2.9, -0.2), hull, 0.25),
+                         lambda: box("canopy", (1.3, 1.4, 0.7), (0, 2.2, 0.55), glass, 0.15),
+                         lambda: box("tail", (0.5, 4.5, 0.5), (0, -3.6, 0.3), hull, 0.1),
+                         lambda: box("fin", (0.12, 0.8, 1.2), (0, -5.7, 0.8), red, 0.03),
+                         lambda: box("podL", (0.5, 1.6, 0.45), (1.3, 0.8, -0.5), dark, 0.08),
+                         lambda: box("podR", (0.5, 1.6, 0.45), (-1.3, 0.8, -0.5), dark, 0.08),
+                         lambda: box("skidL", (0.12, 3.0, 0.1), (0.8, 0.5, -1.0), dark, 0.0),
+                         lambda: box("skidR", (0.12, 3.0, 0.1), (-0.8, 0.5, -1.0), dark, 0.0),
+                         lambda: box("stripe", (1.82, 0.4, 1.62), (0, -0.6, 0), red, 0.0),
+                         lambda: cyl("gun", 0.12, 1.0, (0, 3.6, -0.75), dark, rot=(math.radians(90), 0, 0), verts=8)], (0, 0, 0))
+    rotor = part("Rotor", [lambda: box("blade1", (0.3, 9.0, 0.06), (0, 0.5, 1.2), dark, 0.0),
+                           lambda: box("blade2", (9.0, 0.3, 0.06), (0, 0.5, 1.2), dark, 0.0),
+                           lambda: cyl("hub", 0.3, 0.4, (0, 0.5, 1.0), dark, verts=10)], (0, 0.5, 1.2))
+    tail = part("TailRotor", [lambda: box("tb1", (0.05, 0.12, 1.6), (0.3, -5.7, 0.8), dark, 0.0),
+                              lambda: box("tb2", (0.05, 1.6, 0.12), (0.3, -5.7, 0.8), dark, 0.0)], (0.3, -5.7, 0.8))
+    parent_all([rotor, tail], body)
+    muzzle_at((0, 4.15, -0.75), body)
+    muzzle_at((1.3, 1.7, -0.5), body, "RocketL")
+    muzzle_at((-1.3, 1.7, -0.5), body, "RocketR")
+    export("bosses/vulture.glb")
+    # PROMETHEUS: Helix combat mech with a glowing core (weak point)
+    reset()
+    white = mat("cloth", (0.9, 0.92, 0.94))
+    grey = mat("cloth_dark", (0.3, 0.33, 0.38))
+    cyan = mat("accent", (0.2, 0.95, 1.0))
+    hips = part("Hips", [lambda: box("pelvis", (1.6, 1.0, 0.6), (0, 0, 3.0), grey, 0.1)], (0, 0, 3.0))
+    legs = []
+    for side, x in (("L", 0.8), ("R", -0.8)):
+        legs.append(part("Leg_" + side, [lambda x=x: box("thigh", (0.6, 0.7, 1.5), (x, 0.1, 2.2), white, 0.12),
+                                          lambda x=x: box("shin", (0.55, 0.8, 1.4), (x, -0.1, 0.8), white, 0.12),
+                                          lambda x=x: box("foot", (0.8, 1.3, 0.25), (x, 0.2, 0.12), grey, 0.06)], (x, 0, 2.95)))
+    torso = part("Torso", [lambda: box("chest", (2.4, 1.6, 1.6), (0, 0, 4.2), white, 0.2),
+                           lambda: box("core", (0.7, 0.1, 0.7), (0, 0.82, 4.2), cyan, 0.0),
+                           lambda: box("head", (0.9, 0.9, 0.5), (0, 0.4, 5.25), grey, 0.1),
+                           lambda: box("visor", (0.7, 0.05, 0.14), (0, 0.86, 5.28), cyan, 0.0),
+                           lambda: box("pack", (1.6, 0.6, 1.2), (0, -1.0, 4.4), grey, 0.1)], (0, 0, 3.4))
+    arms = []
+    for side, x in (("L", 1.55), ("R", -1.55)):
+        arms.append(part("Arm_" + side, [lambda x=x: box("shoulder", (0.8, 0.9, 0.7), (x, 0, 4.6), white, 0.1),
+                                          lambda x=x: box("cannon", (0.5, 1.8, 0.5), (x, 0.7, 3.9), grey, 0.08),
+                                          lambda x=x: box("glow", (0.3, 0.06, 0.3), (x, 1.62, 3.9), cyan, 0.0)], (x, 0, 4.6)))
+    parent_all(legs + [torso], hips)
+    parent_all(arms, torso)
+    muzzle_at((1.55, 1.7, 3.9), torso, "Muzzle")
+    muzzle_at((-1.55, 1.7, 3.9), torso, "MuzzleR")
+    export("bosses/prometheus.glb")
+
+
 # --- Main ------------------------------------------------------------------------------------------
 
 if __name__ == "__main__":
@@ -471,4 +830,9 @@ if __name__ == "__main__":
     lamp_post()
     soldier()
     build_weapons()
+    military()
+    port()
+    helix()
+    creatures()
+    bosses()
     print("CITY KIT DONE")

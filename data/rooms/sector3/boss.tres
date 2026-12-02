@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kraken_dock"
+kind = 3
+size = Vector2(40, 44)
+wall_height = 9.0
+floor_color = Color(0.22, 0.24, 0.28, 1)
+wall_color = Color(0.3, 0.35, 0.45, 1)
+cover_color = Color(0.25, 0.3, 0.4, 1)
+covers = Array[AABB]([AABB(-15, 0, -12, 6, 2.6, 2.6), AABB(9, 0, -12, 6, 2.6, 2.6), AABB(-15, 0, -32, 6, 2.6, 2.6), AABB(9, 0, -32, 6, 2.6, 2.6), AABB(-2, 0, -22, 4, 1.1, 1)])
+spawn_points = Array[Vector3]([Vector3(-16, 0, -40), Vector3(16, 0, -40), Vector3(0, 0, -41), Vector3(-17, 2.6, -11), Vector3(17, 2.6, -31)])
+boss_id = &"kraken"
+boss_spawn = Vector3(0, 0, -32)

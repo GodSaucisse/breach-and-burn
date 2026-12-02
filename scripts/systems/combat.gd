@@ -20,6 +20,13 @@ static func damage_enemy(e: Enemy, amount: float, source: Node3D, pos: Vector3, 
 		if e.status.is_shocked():
 			amount *= 1.0 + RunManager.stats.get_mult(Stat.DAMAGE_VS_SHOCKED)
 	amount *= e.damage_taken_mult
+	# Frontal shield: hits coming from the front are mostly blocked.
+	if e.blocks_front() and source != null and is_instance_valid(source):
+		var to_src: Vector3 = Util.flat(source.global_position - e.global_position).normalized()
+		if to_src.dot(-e.global_basis.z) > 0.45:
+			amount *= 0.2
+			Fx.impact(pos, to_src, Color(0.6, 0.85, 1.0))
+			AudioManager.play_3d(&"impact_metal", pos, -6.0)
 	e.health.apply_damage(DamageInfo.make(amount, source, pos, crit))
 	RunManager.damage_dealt += amount
 	Fx.damage_number(pos, amount, crit, number_color)

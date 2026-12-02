@@ -178,3 +178,16 @@ func kill_all() -> void:
 	for e: Enemy in _alive:
 		if is_instance_valid(e) and e.state != Enemy.State.DEAD:
 			e.health.apply_damage(DamageInfo.make(99999.0, null, e.global_position))
+
+
+## Cover boxes in world space (used by tactical AI).
+func cover_boxes() -> Array[AABB]:
+	var out: Array[AABB] = []
+	for c: AABB in data.covers:
+		out.append(AABB(to_global(c.position), c.size))
+	return out
+
+
+## Share of tactical units that flank (sector faction setting).
+func flank_ratio() -> float:
+	return SectorGenerator.sector(RunManager.sector_index).flank_ratio

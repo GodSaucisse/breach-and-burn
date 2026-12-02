@@ -19,3 +19,5 @@ signal subtitle(speaker_key: String, text_key: String)
 signal banner(text: String)
 ## Player pressed interact next to the merchant.
 signal shop_requested(merchant: Node3D)
+## Flashbang hit the player (0..1 intensity).
+signal flashbang(intensity: float)

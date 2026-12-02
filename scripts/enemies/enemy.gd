@@ -117,6 +117,16 @@ func _ready() -> void:
 		_build_hurtboxes(s)
 	if is_elite():
 		_decorate_elite()
+	damage_taken_mult *= data.damage_taken
+	if data.front_shield:
+		# Riot / energy shield carried in front (frontal hits are blocked in Combat).
+		var shield_mat: StandardMaterial3D = Util.material(data.accent_color.lightened(0.2), 1.2)
+		var sh: MeshInstance3D = Util.add_box_mesh(_visual, Vector3(0.95, 1.45, 0.08) * s, Vector3(0.05, height * 0.5, -0.55 * s), shield_mat)
+		sh.name = "Shield"
+	if data.aura:
+		# Officer: tall banner on the back so the player can spot (and focus) him.
+		Util.add_box_mesh(_visual, Vector3(0.04, 1.4, 0.04), Vector3(-0.18, height + 0.3, 0.2), Util.material(Color(0.15, 0.15, 0.15)))
+		Util.add_box_mesh(_visual, Vector3(0.5, 0.35, 0.03), Vector3(0.05, height + 0.8, 0.2), Util.material(data.accent_color, 1.5))
 	if RunManager.stat(Stat.XRAY) > 0.0:
 		enable_xray()
 
@@ -253,8 +263,16 @@ func _animate_model(delta: float) -> void:
 		if state == State.ATTACK:
 			lean -= 0.05 + randf() * 0.03
 		t.rotation.x = lerpf(t.rotation.x, lean, 1.0 - exp(-10.0 * delta))
-	if _parts.has("Hips"):
+	if _parts.has("Hips") and data.behavior != EnemyData.Behavior.DRONE:
 		(_parts["Hips"] as Node3D).position.y = absf(sin(_anim_phase)) * 0.04 * k
+	for i: int in 4:
+		var key: String = "Rotor%d" % i
+		if i == 0 and _parts.has("Rotor"):
+			(_parts["Rotor"] as Node3D).rotation.y += delta * 25.0
+			if _parts.has("TailRotor"):
+				(_parts["TailRotor"] as Node3D).rotation.x += delta * 35.0
+		if _parts.has(key):
+			(_parts[key] as Node3D).rotation.y += delta * 40.0
 
 
 ## Armed pickup truck ("technical"): rusty truck with a gunner on a mounted machine gun.
@@ -422,7 +440,9 @@ func _physics_process(delta: float) -> void:
 			return
 	_state_time += delta
 	_cooldown -= delta
-	if not is_on_floor():
+	if data.behavior == EnemyData.Behavior.DRONE:
+		pass
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -0.5
@@ -452,10 +472,22 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 						_enter(State.WINDUP)
 					elif dist < data.charge_range and dist > 5.0:
 						_enter(State.CHARGE_WINDUP)
-			else:
-				_set_hvel(_nav_velocity(_ranged_target(dist, to_player, delta), data.move_speed), delta)
-				_face(to_player, delta)
+			elif data.behavior == EnemyData.Behavior.DRONE:
+				_drone_move(delta, to_player)
 				if _los and dist <= data.attack_range and _cooldown <= 0.0:
+					_enter(State.WINDUP)
+			else:
+				var target: Vector3 = _tactical_target(dist, to_player, delta) if data.behavior == EnemyData.Behavior.TACTICAL else _ranged_target(dist, to_player, delta)
+				var spd: float = data.move_speed * (1.3 if _retreating else 1.0) * (1.15 if _buff_time > 0.0 else 1.0)
+				_set_hvel(_nav_velocity(target, spd), delta)
+				_face(to_player, delta)
+				# Grenade when the player hides too long.
+				if data.can_grenade and _no_los_time > 3.0 and _cooldown <= 0.0 and dist < 25.0:
+					_throwing_grenade = true
+					_no_los_time = 0.0
+					_enter(State.WINDUP)
+				elif _los and dist <= data.attack_range and _cooldown <= 0.0:
+					_throwing_grenade = false
 					_enter(State.WINDUP)
 		State.WINDUP:
 			_set_hvel(Vector3.ZERO, delta)
@@ -525,14 +557,14 @@ func _enter(s: State) -> void:
 	if s == State.WINDUP or s == State.CHARGE_WINDUP:
 		AudioManager.play_3d(&"windup", global_position + Vector3.UP * height, -6.0)
 	# Thrower: pick the landing spot now (slightly leading the player) and mark it on the ground.
-	if s == State.WINDUP and data.behavior == EnemyData.Behavior.THROWER and player != null:
+	if s == State.WINDUP and (data.behavior == EnemyData.Behavior.THROWER or _throwing_grenade) and player != null:
 		var lead: Vector3 = Util.flat(player.velocity) * 0.5
 		_throw_target = player.global_position + lead
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_throw_target + Vector3.UP * 2.0, _throw_target + Vector3.DOWN * 6.0, Layers.WORLD)
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
 			_throw_target = hit["position"]
-		GroundMarker.spawn(get_parent(), _throw_target, data.zone_radius, _windup() + data.throw_time)
+		GroundMarker.spawn(get_parent(), _throw_target, 3.5 if _throwing_grenade else data.zone_radius, _windup() + data.throw_time)
 
 
 func _nav_velocity(target: Vector3, speed: float) -> Vector3:
@@ -574,14 +606,112 @@ func _aim_point() -> Vector3:
 
 
 func _shoot() -> void:
-	if data.behavior == EnemyData.Behavior.THROWER:
+	if data.behavior == EnemyData.Behavior.THROWER or _throwing_grenade:
 		_throw()
+		return
+	if data.melee_attack:
+		# Bite / punch: hits only if the player is still close after the telegraph.
+		if Util.flat(player.global_position - global_position).length() < radius + 1.6:
+			player.take_damage(DamageInfo.make(data.melee_damage * _damage_mult(), self, global_position))
+			player.apply_knockback(Util.flat(player.global_position - global_position).normalized() * 6.0)
+		AudioManager.play_3d(&"hit", global_position + Vector3.UP, -2.0)
 		return
 	var from: Vector3 = _gun_tip.global_position
 	var dir: Vector3 = (_aim_point() - from).normalized()
 	for i: int in maxi(1, data.pellets):
-		Fx.enemy_projectile(from, Util.spread_dir(dir, data.spread_deg) * data.projectile_speed, data.damage, self)
-	AudioManager.play_3d(&"enemy_shot", from, -2.0)
+		Fx.enemy_projectile(from, Util.spread_dir(dir, data.spread_deg) * data.projectile_speed, data.damage * _damage_mult(), self, data.explode_radius, data.projectile_color)
+	AudioManager.play_3d(&"enemy_shot", from, -2.0 + (4.0 if data.explode_radius > 0.0 else 0.0))
+
+
+# --- Faction features (phase 5) ---------------------------------------------------------------
+
+var _throwing_grenade: bool = false
+var _no_los_time: float = 0.0
+var _role_flank: bool = false
+var _role_set: bool = false
+var _retreating: bool = false
+var _buff_time: float = 0.0
+var _support_timer: float = 4.0
+var _drones_spawned: int = 0
+var _cover_target: Vector3 = Vector3.INF
+var _cover_timer: float = 0.0
+
+
+func _damage_mult() -> float:
+	return 1.25 if _buff_time > 0.0 else 1.0
+
+
+## Officer aura, technician support, timers. Called every physics frame.
+func _faction_update(delta: float) -> void:
+	_buff_time = maxf(0.0, _buff_time - delta)
+	_no_los_time = 0.0 if _los else _no_los_time + delta
+	if data.aura and Engine.get_physics_frames() % 15 == 0:
+		for n: Node in get_tree().get_nodes_in_group("enemy"):
+			var e: Enemy = n as Enemy
+			if e != self and e.state != State.DEAD and e.global_position.distance_to(global_position) < 11.0:
+				e._buff_time = 0.6
+	if data.support:
+		_support_timer -= delta
+		if _support_timer <= 0.0:
+			_support_timer = 7.0
+			for n: Node in get_tree().get_nodes_in_group("enemy"):
+				var e: Enemy = n as Enemy
+				if e != self and e.state != State.DEAD and e.global_position.distance_to(global_position) < 9.0:
+					e.health.heal(30.0)
+					Fx.impact(e.global_position + Vector3.UP * e.height, Vector3.UP, Color(0.3, 1.0, 0.6))
+			var room: Room = get_parent() as Room
+			if room != null and _drones_spawned < 2:
+				_drones_spawned += 1
+				room.spawn_reinforcements(["drone"])
+
+
+## Tactical position: cover facing away from the player, or a flanking spot.
+func _tactical_target(dist: float, to_player: Vector3, delta: float) -> Vector3:
+	if not _role_set:
+		_role_set = true
+		var room: Room = get_parent() as Room
+		var ratio: float = room.flank_ratio() if room != null else 0.2
+		_role_flank = RunManager.loot_rng.randf() < ratio
+	# Retreat when badly hurt (once).
+	if health.ratio() < 0.3 and not _retreating:
+		_retreating = true
+		_cover_target = Vector3.INF
+		_cover_timer = 0.0
+	if _role_flank and not _retreating:
+		var side: Vector3 = to_player.normalized().cross(Vector3.UP) * _strafe_sign
+		return player.global_position - to_player.normalized() * data.preferred_distance * 0.6 + side * data.preferred_distance * 0.8
+	_cover_timer -= delta
+	if _cover_timer <= 0.0 or _cover_target == Vector3.INF:
+		_cover_timer = 2.5
+		_cover_target = _find_cover(_retreating)
+	if _cover_target == Vector3.INF:
+		return _ranged_target(dist, to_player, delta)
+	return _cover_target
+
+
+func _find_cover(far: bool) -> Vector3:
+	var room: Room = get_parent() as Room
+	if room == null:
+		return Vector3.INF
+	var best: Vector3 = Vector3.INF
+	var best_score: float = INF
+	for c: AABB in room.cover_boxes():
+		var center: Vector3 = c.get_center()
+		var away: Vector3 = Util.flat(center - player.global_position).normalized()
+		var spot: Vector3 = Vector3(center.x, room.global_position.y, center.z) + away * (maxf(c.size.x, c.size.z) * 0.5 + 0.9)
+		var d_player: float = spot.distance_to(player.global_position)
+		if d_player < 6.0:
+			continue
+		var score: float = spot.distance_to(global_position) + absf(d_player - (data.preferred_distance + (8.0 if far else 0.0))) * 0.8
+		if score < best_score:
+			best_score = score
+			best = spot
+	return best
+
+
+func _update_visuals(delta: float) -> void:
+	_faction_update(delta)
+	_update_visuals_base(delta)
 
 
 ## Molotov: lobbed bottle that leaves a burning zone where the marker was.
@@ -597,19 +727,33 @@ func _throw() -> void:
 	var r: float = data.zone_radius
 	var dur: float = data.zone_duration
 	var parent: Node = get_parent()
-	p.landed.connect(func(pos: Vector3) -> void:
-		AudioManager.play_3d(&"explosion", pos, -8.0)
-		Fx.explosion(pos + Vector3.UP * 0.3, r * 0.5, Color(1.0, 0.4, 0.05), 0.05)
-		var z: FireZone = FireZone.new()
-		z.hostile = true
-		z.radius = r
-		z.dps = dps
-		z.duration = dur
-		parent.add_child(z)
-		z.global_position = pos)
+	var zone: EnemyData.Zone = EnemyData.Zone.EXPLOSION if _throwing_grenade else data.zone_type
+	if _throwing_grenade:
+		r = 3.5
+		_burst_left = 0
+		_throwing_grenade = false
+	p.color = Color(0.9, 0.9, 0.95) if zone == EnemyData.Zone.FLASH else (Color(0.4, 0.5, 0.3) if zone == EnemyData.Zone.EXPLOSION else Color(1.0, 0.5, 0.1))
+	p.landed.connect(EnemyThrows.on_landed.bind(zone, r, dps, dur, parent))
 
 
-func _update_visuals(delta: float) -> void:
+## Flying drone: hovers around the player at its preferred distance.
+func _drone_move(delta: float, to_player: Vector3) -> void:
+	_strafe_timer -= delta
+	if _strafe_timer <= 0.0:
+		_strafe_sign = -_strafe_sign
+		_strafe_timer = randf_range(1.5, 3.0)
+	var dist: float = to_player.length()
+	var side: Vector3 = to_player.normalized().cross(Vector3.UP) * _strafe_sign
+	var radial: Vector3 = to_player.normalized() * clampf(dist - data.preferred_distance, -1.0, 1.0)
+	var desired: Vector3 = (side + radial).normalized() * data.move_speed
+	var target_y: float = player.global_position.y + data.hover_height + sin(_state_time * 2.0) * 0.4
+	velocity.x = move_toward(velocity.x, desired.x, 12.0 * delta)
+	velocity.z = move_toward(velocity.z, desired.z, 12.0 * delta)
+	velocity.y = clampf((target_y - global_position.y) * 3.0, -4.0, 4.0)
+	_face(to_player, delta)
+
+
+func _update_visuals_base(delta: float) -> void:
 	_animate_model(delta)
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	var t: float = clampf(_telegraph, 0.0, 1.0)
@@ -667,6 +811,15 @@ func _on_died(_info: DamageInfo) -> void:
 		_laser.visible = false
 	_visor_mat.emission_energy_multiplier = 0.0
 	RunManager.kills += 1
+	if data.aura:
+		# Officer down: the squad loses its coordination.
+		for n: Node in get_tree().get_nodes_in_group("enemy"):
+			var e: Enemy = n as Enemy
+			if e != self and e.state != State.DEAD and e.get_parent() == get_parent():
+				e.cooldown_mult *= 1.4
+				e.windup_mult *= 1.15
+				e._role_flank = false
+		EventBus.banner.emit(tr("SQUAD_DISORGANIZED"))
 	if is_elite():
 		RunManager.award_helix(4)
 	EventBus.enemy_killed.emit(self)
@@ -692,3 +845,8 @@ func _on_died(_info: DamageInfo) -> void:
 	tw.tween_interval(0.8)
 	tw.tween_property(_visual, "scale", Vector3(0.01, 0.01, 0.01), 0.3)
 	tw.tween_callback(queue_free)
+
+
+## True when hits from the front are blocked (riot shield, boss shield phase).
+func blocks_front() -> bool:
+	return data.front_shield

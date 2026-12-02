@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_vulture.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"vulture"
+display_name = "BOSS_VULTURE"
+behavior = 2
+controller = ExtResource("2")
+max_health = 4500.0
+move_speed = 7.0
+scale_factor = 1.0
+damage = 9.0
+projectile_speed = 40.0
+charge_speed = 0.0
+charge_duration = 0.0
+melee_damage = 35.0
+attack_range = 60.0
+elite_allowed = false
+loot_chance = 0.0
+money = 250
+threat = 30
+body_color = Color(0.3, 0.35, 0.25, 1)
+accent_color = Color(1, 0.2, 0.08, 1)
+projectile_color = Color(2.2, 0.9, 0.25, 1)

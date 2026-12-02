@@ -1,45 +1,67 @@
 class_name SectorGenerator
 ## Builds the room sequence of a sector from a seed:
-## start -> 4..6 random combat rooms -> merchant -> boss.
+## entry (start room for sector 1, rest area with the merchant for the others)
+## -> N random combat rooms -> boss.
 ## Randomizes room order, decor variants (optional covers, tint), waves and enemy spawns.
+## Sectors without their own combat layouts reuse the sector 1 layouts with their own palette.
 
-const SECTOR_DIR: String = "res://data/rooms/sector1"
-## Enemy pool of the sector: id -> weight. Threat cost comes from EnemyData.threat.
-const ENEMY_POOL: Dictionary = {"thug": 3.0, "rifleman": 2.0, "charger": 1.5, "molotov": 1.3, "sniper": 0.9, "technical": 0.35}
-## Max of each enemy per wave (keeps waves readable).
-const MAX_PER_WAVE: Dictionary = {"sniper": 2, "technical": 1, "molotov": 2}
-## First room index (0-based among combat rooms) where an enemy can appear.
-const MIN_DEPTH: Dictionary = {"technical": 2, "sniper": 1}
+const BASE_DIR: String = "res://data/rooms/sector1"
+const SECTORS: Array[String] = [
+	"res://data/sectors/s1_city.tres",
+	"res://data/sectors/s2_base.tres",
+	"res://data/sectors/s3_port.tres",
+	"res://data/sectors/s4_helix.tres",
+]
 
 
-static func generate(rng: RandomNumberGenerator) -> Array[RoomData]:
-	var start: RoomData = null
-	var merchant: RoomData = null
-	var boss: RoomData = null
-	var combat: Array[RoomData] = []
-	for r: Resource in Database.load_dir(SECTOR_DIR):
+static func sector(index: int) -> SectorData:
+	return load(SECTORS[clampi(index, 0, SECTORS.size() - 1)]) as SectorData
+
+
+static func _rooms(dir: String) -> Dictionary:
+	var out: Dictionary = {"combat": [] as Array[RoomData]}
+	for r: Resource in Database.load_dir(dir):
 		var rd: RoomData = r as RoomData
 		match rd.kind:
-			RoomData.Kind.START: start = rd
-			RoomData.Kind.MERCHANT: merchant = rd
-			RoomData.Kind.BOSS: boss = rd
-			_: combat.append(rd)
+			RoomData.Kind.START: out["start"] = rd
+			RoomData.Kind.MERCHANT: out["merchant"] = rd
+			RoomData.Kind.BOSS: out["boss"] = rd
+			_: (out["combat"] as Array[RoomData]).append(rd)
+	return out
+
+
+static func generate(s: SectorData, rng: RandomNumberGenerator) -> Array[RoomData]:
+	var base: Dictionary = _rooms(BASE_DIR)
+	var own: Dictionary = _rooms(s.rooms_dir) if s.rooms_dir != BASE_DIR else base
+	var combat: Array[RoomData] = own["combat"]
+	var recolor: bool = combat.is_empty()
+	if recolor:
+		combat = (base["combat"] as Array[RoomData]).duplicate()
 	# Shuffle with the run RNG (Array.shuffle would use the global RNG).
 	for i: int in range(combat.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
 		var tmp: RoomData = combat[i]
 		combat[i] = combat[j]
 		combat[j] = tmp
-	var count: int = mini(rng.randi_range(4, 6), combat.size())
-	var result: Array[RoomData] = [start.duplicate(true) as RoomData]
+	var count: int = mini(rng.randi_range(s.combat_rooms_min, s.combat_rooms_max), combat.size())
+	var entry: RoomData = (base["start"] if s.index == 0 else own.get("merchant", base["merchant"])) as RoomData
+	var result: Array[RoomData] = [_apply_palette(entry.duplicate(true) as RoomData, s, s.index > 0)]
 	for i: int in count:
-		result.append(_make_combat_room(combat[i], i, count, rng))
-	result.append(merchant.duplicate(true) as RoomData)
-	result.append(boss.duplicate(true) as RoomData)
+		result.append(_apply_palette(_make_combat_room(combat[i], i, count, s, rng), s, recolor))
+	var boss: RoomData = own.get("boss", base["boss"]) as RoomData
+	result.append(_apply_palette(boss.duplicate(true) as RoomData, s, s.rooms_dir == BASE_DIR and s.index > 0))
 	return result
 
 
-static func _make_combat_room(template: RoomData, depth: int, count: int, rng: RandomNumberGenerator) -> RoomData:
+static func _apply_palette(rd: RoomData, s: SectorData, force: bool) -> RoomData:
+	if force:
+		rd.floor_color = s.floor_color
+		rd.wall_color = s.wall_color
+		rd.cover_color = s.cover_color
+	return rd
+
+
+static func _make_combat_room(template: RoomData, depth: int, count: int, s: SectorData, rng: RandomNumberGenerator) -> RoomData:
 	var rd: RoomData = template.duplicate(true) as RoomData
 	# Decor variants
 	for c: AABB in template.optional_covers:
@@ -48,16 +70,15 @@ static func _make_combat_room(template: RoomData, depth: int, count: int, rng: R
 	rd.optional_covers.clear()
 	var tint: float = rng.randf_range(-0.06, 0.06)
 	rd.floor_color = rd.floor_color.lightened(tint) if tint > 0.0 else rd.floor_color.darkened(-tint)
-	rd.cover_color = rd.cover_color.lerp(Color(rng.randf(), rng.randf() * 0.6, rng.randf() * 0.3), 0.15)
-	# Waves from a threat budget that grows with depth.
+	# Waves from a threat budget that grows with depth and with the sector.
 	var waves_count: int = 2 if depth < count / 2 else 3
-	var budget: int = 5 + depth * 2
+	var budget: int = s.base_budget + depth * 2
 	rd.waves.clear()
 	for w: int in waves_count:
 		var wave_budget: int = budget + w
 		var ids: PackedStringArray = PackedStringArray()
-		while wave_budget > 0 and ids.size() < 6:
-			var id: String = _pick_enemy(rng, wave_budget, ids, depth)
+		while wave_budget > 0 and ids.size() < 7:
+			var id: String = _pick_enemy(s, rng, wave_budget, ids, depth)
 			if id == "":
 				break
 			ids.append(id)
@@ -66,19 +87,20 @@ static func _make_combat_room(template: RoomData, depth: int, count: int, rng: R
 	return rd
 
 
-static func _pick_enemy(rng: RandomNumberGenerator, budget: int, current: PackedStringArray, depth: int) -> String:
+static func _pick_enemy(s: SectorData, rng: RandomNumberGenerator, budget: int, current: PackedStringArray, depth: int) -> String:
 	var ids: Array[String] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
-	for id: String in ENEMY_POOL:
-		if int(MIN_DEPTH.get(id, 0)) > depth:
+	for key: Variant in s.enemy_pool:
+		var id: String = str(key)
+		if int(s.min_depth.get(id, 0)) > depth:
 			continue
-		if MAX_PER_WAVE.has(id) and current.count(id) >= int(MAX_PER_WAVE[id]):
+		if s.max_per_wave.has(id) and current.count(id) >= int(s.max_per_wave[id]):
 			continue
 		if _threat(id) <= budget:
 			ids.append(id)
-			weights.append(ENEMY_POOL[id])
-			total += float(ENEMY_POOL[id])
+			weights.append(float(s.enemy_pool[key]))
+			total += float(s.enemy_pool[key])
 	if ids.is_empty():
 		return ""
 	var r: float = rng.randf() * total
@@ -91,4 +113,4 @@ static func _pick_enemy(rng: RandomNumberGenerator, budget: int, current: Packed
 
 static func _threat(id: String) -> int:
 	var ed: EnemyData = load("res://data/enemies/%s.tres" % id) as EnemyData
-	return maxi(1, ed.threat)
+	return maxi(1, ed.threat) if ed != null else 1

@@ -9,7 +9,13 @@ const START_TACTICAL: String = "res://data/tactical/frag.tres"
 const HUB_SCENE: String = "res://scenes/hub/hub.tscn"
 
 var level: Level
+var sector_index: int = 0
+var sector: SectorData
 var player: Player
+var _env: Environment
+var _sky_mat: ProceduralSkyMaterial
+var _sun: DirectionalLight3D
+var _rain: GPUParticles3D
 var hud: Hud
 var pause_menu: PauseMenu
 var _ended: bool = false
@@ -22,12 +28,9 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	Fx.clear_all()
 	RunManager.start_run(int(Debug.args.get("seed", "0")))
+	sector_index = clampi(int(Debug.args.get("sector", "1")) - 1, 0, SectorGenerator.SECTORS.size() - 1)
 	_setup_environment()
-
-	level = Level.new()
-	level.name = "Level"
-	add_child(level)
-	level.build(SectorGenerator.generate(RunManager.rng), RunManager.rng)
+	_build_sector(sector_index)
 
 	player = PLAYER_SCENE.instantiate() as Player
 	add_child(player)
@@ -74,8 +77,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(func() -> void: AudioManager.play_music(&""))
 
 	if start_room == 0:
-		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_START"))
+		_announce_sector()
 	if Debug.args.has("show"):
 		get_tree().create_timer(0.8).timeout.connect(_debug_show.bind(str(Debug.args["show"])))
 	if Debug.has_arg("smoke-test"):
@@ -143,19 +145,110 @@ func _on_room_cleared(index: int) -> void:
 
 
 func _on_boss_room_cleared() -> void:
-	_ended = true
-	player.god_mode = true
-	EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_VICTORY")
+	var last: bool = sector_index >= SectorGenerator.SECTORS.size() - 1
+	if last:
+		_ended = true
+		player.god_mode = true
+	EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_VICTORY" if last else "RADIO_SECTOR_CLEARED")
 	await get_tree().create_timer(2.5).timeout
 	var offers: Array[ImplantData] = RunManager.roll_implant_offers(3)
+	var next: Callable = func() -> void:
+		_menu_open = false
+		if last:
+			_show_end(true)
+		else:
+			_next_sector()
 	if offers.is_empty():
-		_show_end(true)
+		next.call()
 		return
 	var menu: ChoiceMenu = _open_choice(tr("IMPLANT_TITLE"), tr("IMPLANT_SUBTITLE"), offers, false)
 	menu.chosen.connect(func(item: Resource) -> void:
 		RunManager.add_implant(item as ImplantData)
-		_menu_open = false
-		_show_end(true))
+		next.call())
+
+
+## Builds the rooms of a sector and applies its look.
+func _build_sector(i: int) -> void:
+	sector_index = i
+	sector = SectorGenerator.sector(i)
+	RunManager.sector_index = i
+	if level != null:
+		level.queue_free()
+		remove_child(level)
+	Fx.clear_all()
+	level = Level.new()
+	level.name = "Level"
+	level.theme = sector.theme
+	add_child(level)
+	level.build(SectorGenerator.generate(sector, RunManager.rng), RunManager.rng)
+	_apply_sector_look()
+
+
+## Moves the squad to the next sector (keeps weapons, perks, implants, money).
+func _next_sector() -> void:
+	_build_sector(sector_index + 1)
+	player.teleport(level.get_start_transform(0).origin)
+	player.health.heal(player.health.max_health * 0.5)
+	player.add_tactical_charge(2)
+	AudioManager.play_music(&"explore")
+	_announce_sector()
+
+
+func _announce_sector() -> void:
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		EventBus.banner.emit(tr(sector.display_name))
+		EventBus.subtitle.emit("SPEAKER_COMMANDER", sector.radio_intro))
+
+
+func _apply_sector_look() -> void:
+	if _env == null:
+		return
+	_sky_mat.sky_top_color = sector.sky_top
+	_sky_mat.sky_horizon_color = sector.sky_horizon
+	_sky_mat.ground_horizon_color = sector.ground_horizon
+	_env.ambient_light_energy = sector.ambient_energy
+	_env.fog_light_color = sector.fog_color
+	_env.fog_density = sector.fog_density
+	_sun.light_color = sector.sun_color
+	_sun.light_energy = sector.sun_energy
+	_sun.rotation_degrees = Vector3(sector.sun_pitch, -35.0, 0.0)
+	if sector.rain and _rain == null:
+		_rain = _make_rain()
+		add_child(_rain)
+	elif not sector.rain and _rain != null:
+		_rain.queue_free()
+		_rain = null
+
+
+func _process(_delta: float) -> void:
+	if _rain != null and player != null:
+		_rain.global_position = player.global_position + Vector3(0, 10, 0)
+
+
+func _make_rain() -> GPUParticles3D:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.amount = 1500
+	p.lifetime = 1.2
+	p.visibility_aabb = AABB(Vector3(-25, -20, -25), Vector3(50, 30, 50))
+	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(20, 0.5, 20)
+	pm.direction = Vector3(0.1, -1, 0)
+	pm.spread = 3.0
+	pm.initial_velocity_min = 18.0
+	pm.initial_velocity_max = 22.0
+	pm.gravity = Vector3(0, -10, 0)
+	p.process_material = pm
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(0.015, 0.5)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.7, 0.8, 1.0, 0.35)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	qm.material = m
+	p.draw_pass_1 = qm
+	return p
 
 
 func _open_choice(title: String, subtitle: String, items: Array, reroll: bool) -> ChoiceMenu:
@@ -273,6 +366,9 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	sun.rotation_degrees = Vector3(-38.0, -35.0, 0.0)
+	_env = env
+	_sky_mat = sky_mat
+	_sun = sun
 	add_child(sun)
 	Settings.apply_quality(env, sun)
 	Settings.graphics_changed.connect(func() -> void: Settings.apply_quality(env, sun))

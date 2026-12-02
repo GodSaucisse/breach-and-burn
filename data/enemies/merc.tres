@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"merc"
+display_name = "ENEMY_MERC"
+model_scene = ExtResource("m1")
+behavior = 4
+max_health = 110.0
+move_speed = 4.6
+preferred_distance = 12.0
+attack_range = 30.0
+damage = 9.0
+projectile_speed = 36.0
+burst_count = 3
+burst_interval = 0.11
+attack_cooldown = 1.7
+windup_time = 0.55
+spread_deg = 1.8
+can_grenade = true
+money = 10
+threat = 2
+body_color = Color(0.18, 0.2, 0.28, 1)
+accent_color = Color(1, 0.5, 0.1, 1)

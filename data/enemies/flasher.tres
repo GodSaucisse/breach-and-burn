@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flasher"
+display_name = "ENEMY_FLASHER"
+model_scene = ExtResource("m1")
+behavior = 3
+max_health = 85.0
+move_speed = 4.4
+preferred_distance = 14.0
+attack_range = 22.0
+attack_cooldown = 3.5
+windup_time = 0.7
+zone_type = 2
+zone_radius = 2.0
+throw_time = 0.9
+money = 10
+threat = 2
+body_color = Color(0.22, 0.24, 0.32, 1)
+accent_color = Color(0.95, 0.95, 0.6, 1)

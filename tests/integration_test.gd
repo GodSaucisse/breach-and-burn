@@ -30,20 +30,20 @@ func _run() -> void:
 
 	# --- Generation --------------------------------------------------------------------
 	var n: int = level.rooms.size()
-	_check(n >= 7 and n <= 9, "sector has start + 4..6 combat + merchant + boss (%d rooms)" % n)
-	_check(level.rooms[0].data.kind == RoomData.Kind.START and level.rooms[n - 1].is_boss_room() and level.rooms[n - 2].data.kind == RoomData.Kind.MERCHANT, "room order: start ... merchant, boss")
+	_check(n >= 6 and n <= 7, "sector 1 has start + 4..5 combat + boss (%d rooms)" % n)
+	_check(level.rooms[0].data.kind == RoomData.Kind.START and level.rooms[n - 1].is_boss_room(), "room order: start ... boss")
 	var r1: RandomNumberGenerator = RandomNumberGenerator.new()
 	var r2: RandomNumberGenerator = RandomNumberGenerator.new()
 	r1.seed = 4242
 	r2.seed = 4242
-	var a: Array[RoomData] = SectorGenerator.generate(r1)
-	var b: Array[RoomData] = SectorGenerator.generate(r2)
+	var a: Array[RoomData] = SectorGenerator.generate(SectorGenerator.sector(0), r1)
+	var b: Array[RoomData] = SectorGenerator.generate(SectorGenerator.sector(0), r2)
 	var same: bool = a.size() == b.size()
 	for i: int in mini(a.size(), b.size()):
 		same = same and a[i].id == b[i].id and a[i].waves == b[i].waves and a[i].covers.size() == b[i].covers.size()
 	_check(same, "same seed -> same sector")
 	r2.seed = 777
-	var c: Array[RoomData] = SectorGenerator.generate(r2)
+	var c: Array[RoomData] = SectorGenerator.generate(SectorGenerator.sector(0), r2)
 	var differs: bool = c.size() != a.size()
 	for i: int in mini(a.size(), c.size()):
 		differs = differs or a[i].id != c[i].id or a[i].waves != c[i].waves
@@ -157,7 +157,8 @@ func _run() -> void:
 
 	# --- Shop --------------------------------------------------------------------------
 	RunManager.add_money(500)
-	var merchant: Merchant = get_tree().get_first_node_in_group("merchant") as Merchant
+	var merchant: Merchant = Merchant.new()
+	level.rooms[1].add_child(merchant)
 	_check(merchant != null and merchant.stock.size() >= 6, "merchant has stock")
 	if merchant != null:
 		var shop: ShopMenu = ShopMenu.new()
@@ -194,8 +195,36 @@ func _run() -> void:
 			imenu._choose(0)
 			await _wait(0.5)
 			_check(RunManager.implants.size() == 1, "implant recorded")
-		_check(_find(EndScreen) != null, "end-of-run summary shown")
-		_check(SaveManager.helix_data > 0 and not RunManager.running and RunManager.helix_earned >= 40, "Helix Data banked at the end of the run (+%d)" % RunManager.helix_earned)
+		await _wait(0.5)
+		var lv2: Level = game.get("level")
+		_check(int(game.get("sector_index")) == 1 and _find(EndScreen) == null, "sector 1 boss leads to sector 2")
+		_check(lv2.rooms[0].data.kind == RoomData.Kind.MERCHANT and get_tree().get_first_node_in_group("merchant") != null, "sector 2 starts with a rest area + merchant")
+		_check(RunManager.running and not player.health.is_dead, "run continues with the same squad")
+		# Jump to the final sector boss
+		game.call("_build_sector", 3)
+		var lv4: Level = game.get("level")
+		var final_room: Room = lv4.rooms[lv4.rooms.size() - 1]
+		for i: int in range(0, lv4.rooms.size() - 1):
+			lv4.rooms[i].status = Room.Status.CLEARED
+			lv4.rooms[i].open_exit()
+		player.teleport(final_room.global_position + Vector3(0, 0.2, -8.0))
+		var final_boss: Enemy = null
+		for i: int in 30:
+			await _wait(0.25)
+			final_boss = get_tree().get_first_node_in_group("boss") as Enemy
+			if final_boss != null:
+				break
+		_check(final_boss != null and final_boss.data.id == &"prometheus", "PROMETHEUS spawns in the Helix complex")
+		if final_boss != null:
+			await _wait(2.0)
+			final_boss.health.apply_damage(DamageInfo.make(99999.0, player, final_boss.global_position))
+			await _wait(3.2)
+			var m2: ChoiceMenu = _find(ChoiceMenu) as ChoiceMenu
+			if m2 != null:
+				m2._choose(0)
+			await _wait(0.5)
+			_check(_find(EndScreen) != null, "end-of-run summary after the final boss")
+			_check(SaveManager.helix_data > 0 and not RunManager.running and RunManager.helix_earned >= 40, "Helix Data banked at the end of the run (+%d)" % RunManager.helix_earned)
 	_finish()
 
 
