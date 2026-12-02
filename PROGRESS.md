@@ -4,8 +4,22 @@
 
 ## Phase en cours
 
-**Phase 3 — Tranche verticale secteur 1 « Ville en ruines »** : terminée, **en attente de validation par l'utilisateur** (critère : « le secteur 1 a la qualité visée pour le jeu final »).
-Phases 0, 1 et 2 : validées.
+**Phase 4 — QG et progression permanente** : terminée, **en attente de validation par l'utilisateur** (critère : « mourir donne envie de relancer un run »).
+Phases 0 à 3 : validées.
+
+## Phase 4 — Ce qui est fait
+
+- **Sauvegarde** (`SaveManager`, `user://save.json`, version 1 + migration prévue) : Données Helix, déblocages, améliorations, opérateur choisi, statistiques (runs, victoires, record, éliminations). Sauvegarde automatique à chaque changement. Les tests (`--test`) et `--fresh-save` n'écrivent jamais la sauvegarde.
+- **Données Helix** gagnées pendant le run : +2 par salle, +4 par élite, +40 boss, +25 victoire. Versées à la fin du run (mort, victoire ou abandon) et affichées sur le bilan.
+- **QG 3D** (`scenes/hub/hub.tscn`) : hangar parcourable, 4 postes avec personnage (soldat recoloré), répliques, accessoires (table de carte, râtelier avec toutes les armes, établi holographique, alignement des opérateurs). Le hangar s'équipe avec la progression (bannières, véhicule, caisses).
+- **Commandante** : briefing, opérateur déployé, statistiques, seed optionnelle, **Lancer l'opération**. (Niveaux d'alerte affichés comme « bientôt » : prévus en phase 6.)
+- **Armurier** : débloque des armes (fusil de précision 60, PM 50, mitrailleuse légère 80) et 8 atouts (30 à 60). Les éléments verrouillés n'apparaissent pas dans les runs.
+- **Ingénieure** : 8 améliorations permanentes à niveaux (PV, armure, vitesse, dégâts, chance de rareté, argent de départ, jetons de relance, recharge du dash), intégrées au système de statistiques.
+- **Recruteur / opérateurs** (`OperatorData`, `data/operators`) : **Torch** (fusil d'assaut, grenade surchargée) et **Bulldozer** (150 PV / 75 armure, plus lent, mitrailleuse légère, **bouclier déployable** 8 s qui arrête les balles ennemies ; coût 120). Capacité sur Q (A en AZERTY) / RB, affichée dans le HUD avec son temps de recharge.
+- **Nouvelles armes** : mitrailleuse légère et pistolet-mitrailleur (modèles Blender + légendaires « Tempête d'acier » et « Essaim »).
+- **Parcours** : titre → QG → opération → bilan → **retour au QG** (ou rejouer la seed). Pause → « Recommencer » ramène au QG.
+- **Tests** : progression (achat d'amélioration, effet sur les PV, déblocage, opérateurs, bouclier, versement des Données Helix).
+- **Debug** : `--hub` ouvre le QG, `--panel=commander|armourer|engineer|recruiter`, `--fresh-save`.
 
 ## Phase 3 — Ce qui est fait
 
@@ -101,4 +115,4 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Prochaine étape
 
-Phase 4 — QG 3D et progression permanente (après validation de la phase 3).
+Phase 5 — Secteurs 2 à 4 (base militaire, port, complexe Helix) et run complet (après validation de la phase 4).
