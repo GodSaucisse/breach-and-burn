@@ -4,8 +4,22 @@
 
 ## Phase en cours
 
-**Phase 2 — Boucle roguelite** : terminée, **en attente de validation par l'utilisateur** (critère : « un run d'un secteur est complet et chaque run est différent »).
-Phases 0 et 1 : validées (phase 1 jugée « fun »).
+**Phase 3 — Tranche verticale secteur 1 « Ville en ruines »** : terminée, **en attente de validation par l'utilisateur** (critère : « le secteur 1 a la qualité visée pour le jeu final »).
+Phases 0, 1 et 2 : validées.
+
+## Phase 3 — Ce qui est fait
+
+- **Écran titre** (`scenes/ui/title_screen.tscn`, scène principale) : Jouer (seed optionnelle), Options, Quitter, fond animé (skyline en ruines). Les arguments debug/test lancent directement la partie.
+- **Options complètes** (`OptionsMenu`, depuis le titre et la pause) : sensibilité souris/manette, aide à la visée, FOV, inversion Y ; volumes des 5 bus ; qualité (basse/moyenne/élevée), affichage (fenêtré/plein écran/sans bordure), taille de fenêtre, résolution 3D ; **remappage** clavier/souris et manette (sauvegardé dans `user://settings.cfg`, bouton de réinitialisation).
+- **Manette** : navigation des menus (focus), libellés des boutons selon le dernier périphérique utilisé, **aide à la visée** (ralentissement + léger magnétisme, réglable).
+- **Audio CC0** (OpenGameArt, voir `CREDITS.md`) : tirs, rechargements, interface, explosions ; **musique dynamique** avec fondus (menu, exploration, combat, boss). Tout son peut être remplacé en déposant `assets/audio/sfx/<nom>.ogg|wav`.
+- **Milice complète** : voyou, fusilier, chargeur + **lanceur de cocktails** (zone de feu annoncée par un cercle rouge), **tireur des toits** (laser, se place sur les points hauts), **pick-up armé** (véhicule fixe, mitrailleuse, tireur exposé = point faible). Apparition progressive selon la profondeur.
+- **Élites** (6 % + 4 %/salle) : contour doré + étiquette, ×2,2 PV, modificateur Blindé (−40 % dégâts), Rapide, ou Explosif (explosion annoncée à la mort), triple argent + butin garanti.
+- **Boss « Le Baron »** (`scripts/enemies/boss_baron.gd`) : blindé improvisé avec tourelle ; mitrailleuse en balayage (laser), barrage de mortiers (cercles au sol), charge (bande rouge) → **sonné contre un mur, moteur exposé (×3 dégâts)** ; phase 2 à 60 % (renforts), phase 3 à 25 % (rage), répliques. Brutus (phase 1) n'est plus utilisé mais ses données restent.
+- **Pipeline Blender** (`tools/blender/city_kit.py`, relançable) : façades (fenêtres, boutique, en ruine), sacs de sable, barrières béton, caisses, voiture brûlée, barils, gravats, lampadaire, **soldat segmenté** (animé par code), **4 armes 3D**. Couleurs cuites en couleurs de sommets (1 matériau = 1 draw call).
+- **Shader stylisé partagé** (`assets/shaders/stylized.gdshader`) : rendu « peint » (lumière en bandes douces), motifs briques/enduit/asphalte/pavés/béton, variation par bruit, salissure en bas des murs.
+- **Habillage des salles** (`CityDresser`) : façades sur tous les murs, props ajustés aux couvertures (la collision reste la boîte d'origine), décor (barils, gravats, lampadaires éclairés).
+- **Performances** : ~550 draw calls en élevé ; la qualité « moyenne » tient **60 FPS sur l'Intel Iris Plus** de l'utilisateur ; au premier lancement, les GPU intégrés démarrent en qualité moyenne.
 
 ## Phase 2 — Ce qui est fait
 
@@ -74,16 +88,17 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 - **Implant après le boss** : le run s'arrête juste après pour l'instant (1 secteur) ; les implants deviendront utiles quand les secteurs 2 à 4 existeront.
 - **Ennemis élites** : pas encore (prévus avec la faction milice complète en phase 3).
 - **Assets audio (phase 3)** : Kenney.nl bloque les téléchargements automatiques (403, ne pas contourner). L'utilisateur a validé (02/12/2026) le téléchargement de ~44 Mo CC0 depuis OpenGameArt : Kenney Interface Sounds, Kenney Sci-Fi Sounds, « Gunshots », « Gun reload sounds », musiques « Fast Fight (looped) », « Battle Theme A » (cynicmusic), « Epic Boss Battle » (Juhani Junkala), « Loading Screen Loop ». Téléchargés dans `C:\Jeux\tools\downloads\oga` (hors dépôt). Modèles 3D (ville, personnages, armes) : générés par scripts Blender, pas de pack externe.
+- **Compression des sommets désactivée** (`meshes/force_disable_compression=true` dans les `.glb.import` générés) : sinon le pilote D3D12 de l'Intel Iris Plus plante (erreur 0x887a0005, « device removed ») au chargement du soldat. Si de nouveaux `.glb` sont générés, appliquer la même option.
 - **Export macOS universel** : nécessite `textures/vram_compression/import_etc2_astc=true` (activé).
 - **CI** : le workflow GitHub Actions passe (tests + export des 3 plateformes). Aucune release publiée pour l'instant : créer un tag `v0.1.0` pour publier la première version de test.
 
 ## Problèmes connus / à faire plus tard
 
-- Pas de douilles ni d'impacts selon la surface (prévu en phase 3 avec les vrais assets).
+- Pas encore de douilles ni d'impacts selon la surface, ni de bruits de pas (à faire en phase 7 « finition »).
 - Pas de couverture/flanc tactique pour l'IA (prévu avec l'armée régulière, phase 5).
 - Les modèles des armes du joueur peuvent traverser les murs de près (pas de rendu séparé du view model).
 - Avertissement Godot « ObjectDB instances leaked » à la fermeture en mode test (sans conséquence).
 
 ## Prochaine étape
 
-Phase 3 — Tranche verticale secteur 1 « Ville en ruines » (après validation de la phase 2).
+Phase 4 — QG 3D et progression permanente (après validation de la phase 3).
