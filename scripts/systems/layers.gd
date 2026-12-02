@@ -11,3 +11,4 @@ const ENEMY_PROJECTILE: int = 64
 const PICKUP: int = 128
 const INTERACTABLE: int = 256
 const TRIGGER: int = 512
+const SHIELD: int = 1024

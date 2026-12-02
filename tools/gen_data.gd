@@ -98,6 +98,60 @@ func _init() -> void:
 		t.display_name = "TACTICAL_%s" % String(t.id).to_upper()
 		t.description = "TACTICAL_%s_DESC" % String(t.id).to_upper()
 		_save(t, "res://data/tactical/%s.tres" % t.id)
+	# --- Unlock costs at the Armourer (0 = available from the start) ----------------------
+	var perk_costs: Dictionary = {"explosive_crits": 40, "overload": 40, "pyromaniac": 40, "bounty": 30,
+		"blade_dash": 50, "shockwave_jump": 50, "demolition": 60, "grenadier": 60}
+	for id: String in perk_costs:
+		var p: PerkData = load("res://data/perks/%s.tres" % id) as PerkData
+		p.unlock_cost = perk_costs[id]
+		_save(p, "res://data/perks/%s.tres" % id)
+
+	# --- Permanent upgrades (Engineer): [id, stats per level, display value, costs] -------
+	var upgrades: Array = [
+		["hp", {Stat.MAX_HEALTH: Vector2(10, 0)}, 10, [15, 30, 50, 80, 120]],
+		["plating", {Stat.MAX_ARMOR: Vector2(10, 0)}, 10, [20, 40, 70]],
+		["servos", {Stat.MOVE_SPEED: Vector2(0, 0.03)}, 3, [25, 50, 90]],
+		["calibration", {Stat.DAMAGE: Vector2(0, 0.04)}, 4, [30, 60, 100, 150]],
+		["scavenger", {Stat.LUCK: Vector2(0.15, 0)}, 15, [30, 60, 100]],
+		["funding", {Stat.START_MONEY: Vector2(30, 0)}, 30, [15, 30, 50]],
+		["intel", {Stat.REROLL_TOKENS: Vector2(1, 0)}, 1, [40, 90]],
+		["thrusters", {Stat.DASH_COOLDOWN: Vector2(0, -0.08)}, 8, [25, 55, 90]],
+	]
+	for u: Array in upgrades:
+		var r: UpgradeData = UpgradeData.new()
+		r.id = StringName(u[0])
+		r.display_name = "UPG_%s" % String(u[0]).to_upper()
+		r.description = "UPG_%s_DESC" % String(u[0]).to_upper()
+		r.stats = u[1]
+		r.display_value = u[2]
+		r.costs = PackedInt32Array(u[3])
+		_save(r, "res://data/upgrades/%s.tres" % u[0])
+
+	# --- Operators ------------------------------------------------------------------------
+	var ops: Array = [
+		["torch", "assault_rifle", 100.0, 50.0, 1.0, OperatorData.Ability.SUPER_FRAG, 16.0, 0, Color(1.0, 0.5, 0.15)],
+		["bulldozer", "lmg", 150.0, 75.0, 0.9, OperatorData.Ability.SHIELD, 20.0, 120, Color(0.35, 0.6, 0.9)],
+	]
+	for o: Array in ops:
+		var od: OperatorData = OperatorData.new()
+		var key: String = String(o[0]).to_upper()
+		od.id = StringName(o[0])
+		od.codename = "OP_%s" % key
+		od.role = "OP_%s_ROLE" % key
+		od.description = "OP_%s_DESC" % key
+		od.ability_name = "OP_%s_ABILITY" % key
+		od.ability_description = "OP_%s_ABILITY_DESC" % key
+		od.line_ability = "OP_%s_LINE_ABILITY" % key
+		od.line_kill = "OP_%s_LINE_KILL" % key
+		od.start_weapon = load("res://data/weapons/%s.tres" % o[1]) as WeaponData
+		od.max_health = o[2]
+		od.max_armor = o[3]
+		od.speed_mult = o[4]
+		od.ability = o[5]
+		od.ability_cooldown = o[6]
+		od.unlock_cost = o[7]
+		od.color = o[8]
+		_save(od, "res://data/operators/%s.tres" % o[0])
 	print("Data generated.")
 	quit()
 

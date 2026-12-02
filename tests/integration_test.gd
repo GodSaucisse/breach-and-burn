@@ -68,6 +68,34 @@ func _run() -> void:
 	_check(is_equal_approx(player.health.max_health, 120.0), "perk Vitality raises max HP to 120")
 	_check(RunManager.roll_perk_offers(3).size() == 3, "3 perk offers")
 
+	# --- Permanent progression (save is not written during tests) -------------------------
+	SaveManager.add_helix(500)
+	var hp_max: float = player.health.max_health
+	var upg: UpgradeData = Database.find(Database.load_dir("res://data/upgrades"), &"hp") as UpgradeData
+	_check(SaveManager.buy_upgrade(upg) and SaveManager.upgrade_level(&"hp") == 1, "Engineer upgrade bought with Helix Data")
+	RunManager._rebuild_stats()
+	_check(is_equal_approx(player.health.max_health, hp_max + 10.0), "permanent upgrade raises max HP (+10)")
+	var sniper: WeaponData = load("res://data/weapons/sniper.tres") as WeaponData
+	_check(not sniper.is_available(), "sniper locked at first")
+	_check(SaveManager.unlock(sniper.id, sniper.unlock_cost) and sniper.is_available(), "Armourer unlock adds the sniper to the pool")
+	var bull: OperatorData = Database.find(Database.load_dir("res://data/operators"), &"bulldozer") as OperatorData
+	_check(bull != null and bull.start_weapon.id == &"lmg" and bull.ability == OperatorData.Ability.SHIELD, "Bulldozer: LMG + shield")
+	_check(player.operator != null and player.operator.id == &"torch", "default operator is Torch")
+	# Shield blocks enemy bullets
+	var shield: DeployableShield = DeployableShield.new()
+	game.add_child(shield)
+	var fwd: Vector3 = -player.global_basis.z
+	shield.global_position = player.global_position + fwd * 2.0
+	shield.rotation.y = player.rotation.y
+	await get_tree().physics_frame
+	player.god_mode = false
+	var before_hp: float = player.health.health + player.health.armor
+	Fx.enemy_projectile(player.global_position + fwd * 6.0 + Vector3.UP * 1.0, -fwd * 30.0, 10.0, null)
+	await _wait(0.5)
+	_check(is_equal_approx(player.health.health + player.health.armor, before_hp), "deployable shield stops enemy bullets")
+	player.god_mode = true
+	shield.queue_free()
+
 	# --- Room 1 flow -------------------------------------------------------------------
 	var room: Room = level.rooms[1]
 	level.rooms[0].open_exit()
@@ -167,6 +195,7 @@ func _run() -> void:
 			await _wait(0.5)
 			_check(RunManager.implants.size() == 1, "implant recorded")
 		_check(_find(EndScreen) != null, "end-of-run summary shown")
+		_check(SaveManager.helix_data > 0 and not RunManager.running and RunManager.helix_earned >= 40, "Helix Data banked at the end of the run (+%d)" % RunManager.helix_earned)
 	_finish()
 
 

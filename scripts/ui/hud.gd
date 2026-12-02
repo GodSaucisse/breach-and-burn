@@ -18,6 +18,7 @@ var _reload_label: Label
 var _dash_bar: ProgressBar
 var _dash_label: Label
 var _tactical_label: Label
+var _ability_label: Label
 var _money_label: Label
 var _money_time: float = 0.0
 var _prompt: Label
@@ -82,7 +83,9 @@ func _ready() -> void:
 	left.add_child(dash_row)
 	_tactical_label = _label(18)
 	left.add_child(_tactical_label)
-	left.offset_top = -180
+	_ability_label = _label(18)
+	left.add_child(_ability_label)
+	left.offset_top = -215
 
 	# Top-right: run money
 	_money_label = _label(30, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -267,6 +270,11 @@ func _process(delta: float) -> void:
 	if player.tactical != null:
 		_tactical_label.text = "[%s] %s  ×%d" % [Settings.action_label(&"tactical"), tr(player.tactical.display_name), player.tactical_charges]
 		_tactical_label.modulate = Color.WHITE if player.tactical_charges > 0 else Color(1, 1, 1, 0.4)
+	if player.operator != null:
+		var ready: bool = player.ability_cooldown_left <= 0.0
+		var state_txt: String = tr("HUD_READY") if ready else "%d s" % ceili(player.ability_cooldown_left)
+		_ability_label.text = "[%s] %s  —  %s" % [Settings.action_label(&"ability"), tr(player.operator.ability_name), state_txt]
+		_ability_label.modulate = player.operator.color.lightened(0.3) if ready else Color(1, 1, 1, 0.45)
 	var max_dash: int = player.max_dash_charges()
 	_dash_label.text = tr("HUD_DASH") + ("  %d/%d" % [player.dash_charges, max_dash] if max_dash > 1 else "")
 

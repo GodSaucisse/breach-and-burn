@@ -37,8 +37,12 @@ static func roll(p_data: WeaponData, p_rarity: int, rng: RandomNumberGenerator) 
 
 ## Random weapon of a random type.
 static func roll_random(rng: RandomNumberGenerator, luck: float = 0.0, min_rarity: int = Rarity.COMMON) -> WeaponInstance:
-	var all: Array[Resource] = Database.weapons()
-	var d: WeaponData = all[rng.randi() % all.size()] as WeaponData
+	luck += RunManager.stats.get_add(Stat.LUCK)
+	var all: Array[WeaponData] = []
+	for r: Resource in Database.weapons():
+		if (r as WeaponData).is_available():
+			all.append(r as WeaponData)
+	var d: WeaponData = all[rng.randi() % all.size()]
 	return roll(d, Rarity.roll(rng, luck, min_rarity), rng)
 
 

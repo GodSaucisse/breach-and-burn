@@ -435,6 +435,17 @@ def build_weapons():
         lambda b, a, d: box("stock", (0.055, 0.25, 0.11), (0, -0.2, -0.03), mat("wood", WOOD), 0.015),
         lambda b, a, d: cyl("tube", 0.02, 0.5, (0, 0.33, -0.05), d, rot=(math.radians(90), 0, 0), verts=8),
     ])
+    weapon("lmg", 0.78, 0.15, (0.3, 0.32, 0.3), (0.35, 0.6, 0.9), 0.2, [
+        lambda b, a, d: cyl("drum", 0.09, 0.1, (0, 0.25, -0.13), d, rot=(0, math.radians(90), 0), verts=14),
+        lambda b, a, d: box("stock", (0.07, 0.24, 0.12), (0, -0.2, -0.01), b, 0.015),
+        lambda b, a, d: box("shroud", (0.1, 0.3, 0.1), (0, 0.55, 0.01), a, 0.01),
+        lambda b, a, d: box("handle", (0.03, 0.12, 0.05), (0, 0.35, 0.12), d, 0.005),
+    ])
+    weapon("smg", 0.4, 0.11, (0.18, 0.18, 0.2), (0.4, 1.0, 0.6), 0.08, [
+        lambda b, a, d: box("mag", (0.04, 0.06, 0.2), (0, 0.08, -0.15), d, 0.01),
+        lambda b, a, d: box("foregrip", (0.04, 0.05, 0.12), (0, 0.24, -0.1), a, 0.01),
+        lambda b, a, d: box("stock", (0.03, 0.18, 0.04), (0, -0.16, 0.0), d, 0.005),
+    ])
     weapon("sniper", 0.92, 0.12, (0.2, 0.25, 0.3), (0.2, 0.7, 1.0), 0.25, [
         lambda b, a, d: cyl("scope", 0.035, 0.32, (0, 0.28, 0.11), d, rot=(math.radians(90), 0, 0), verts=12),
         lambda b, a, d: cyl("lens", 0.04, 0.02, (0, 0.44, 0.11), a, rot=(math.radians(90), 0, 0), verts=12),

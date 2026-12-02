@@ -142,6 +142,7 @@ func _clear(silent: bool = false) -> void:
 		return
 	AudioManager.play(&"room_clear", -2.0)
 	RunManager.rooms_cleared += 1
+	RunManager.award_helix(2)
 	if not is_boss_room():
 		EventBus.banner.emit(tr("BANNER_CLEARED"))
 		EventBus.subtitle.emit("SPEAKER_TORCH", "TORCH_CLEAR_%d" % (RunManager.loot_rng.randi() % 3))

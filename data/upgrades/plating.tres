@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrade_data.gd" id="1_5yht1"]
+
+[resource]
+script = ExtResource("1_5yht1")
+id = &"plating"
+display_name = "UPG_PLATING"
+description = "UPG_PLATING_DESC"
+stats = {
+&"max_armor": Vector2(10, 0)
+}
+costs = PackedInt32Array(20, 40, 70)
+display_value = 10.0

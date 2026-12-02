@@ -55,6 +55,8 @@ var dash_cooldown_left: float = 0.0
 var dash_charges: int = 1
 var tactical: TacticalData
 var tactical_charges: int = 0
+var operator: OperatorData
+var ability_cooldown_left: float = 0.0
 var _since_damage: float = 10.0
 var _regen_accum: float = 0.0
 var _blade_hit: Array[Enemy] = []
@@ -223,6 +225,9 @@ func _physics_process(delta: float) -> void:
 	_update_slowmo(delta)
 	if Input.is_action_just_pressed("tactical"):
 		_use_tactical()
+	ability_cooldown_left = maxf(0.0, ability_cooldown_left - delta)
+	if Input.is_action_just_pressed("ability"):
+		_use_ability()
 	_jump_buffer = maxf(0.0, _jump_buffer - delta)
 
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -603,6 +608,58 @@ func _shockwave_jump() -> void:
 		return
 	Fx.explosion(global_position + Vector3.UP * 0.3, 4.0, Color(0.4, 1.0, 0.6), 0.2)
 	Combat.area_damage(global_position + Vector3.UP * 0.5, 4.0, dmg, self, Color(0.4, 1.0, 0.6))
+
+
+## Applies an operator's stats (call once, right after spawning the player).
+func apply_operator(op: OperatorData) -> void:
+	operator = op
+	max_health = op.max_health
+	max_armor = op.max_armor
+	walk_speed *= op.speed_mult
+	sprint_speed *= op.speed_mult
+	crouch_speed *= op.speed_mult
+	health.max_health = stat(Stat.MAX_HEALTH, max_health)
+	health.max_armor = stat(Stat.MAX_ARMOR, max_armor)
+	health.health = health.max_health
+	health.armor = health.max_armor
+	ability_cooldown_left = 3.0
+
+
+func ability_ratio() -> float:
+	if operator == null:
+		return 0.0
+	return 1.0 - ability_cooldown_left / operator.ability_cooldown
+
+
+func _use_ability() -> void:
+	if operator == null or ability_cooldown_left > 0.0:
+		AudioManager.play(&"deny", -8.0)
+		return
+	ability_cooldown_left = operator.ability_cooldown
+	if operator.line_ability != "":
+		EventBus.subtitle.emit(operator.codename, operator.line_ability)
+	match operator.ability:
+		OperatorData.Ability.SUPER_FRAG:
+			var t: TacticalData = (load("res://data/tactical/frag.tres") as TacticalData).duplicate() as TacticalData
+			t.damage = 240.0
+			t.radius = 7.5
+			t.fuse_time = 0.9
+			t.color = Color(1.0, 0.45, 0.1)
+			var g: Grenade = Grenade.new()
+			g.data = t
+			get_parent().add_child(g)
+			var dir: Vector3 = -camera.global_basis.z
+			g.global_position = camera.global_position + dir * 0.6 + Vector3.DOWN * 0.15
+			g.linear_velocity = dir * 20.0 + Vector3.UP * 4.0
+			g.scale = Vector3.ONE * 1.6
+			AudioManager.play(&"throw", -2.0)
+		OperatorData.Ability.SHIELD:
+			var s: DeployableShield = DeployableShield.new()
+			var fwd: Vector3 = -global_basis.z
+			fwd.y = 0.0
+			get_parent().add_child(s)
+			s.global_position = global_position + fwd.normalized() * 2.2
+			s.rotation.y = rotation.y
 
 
 func _use_tactical() -> void:

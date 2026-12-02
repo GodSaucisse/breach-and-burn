@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrade_data.gd" id="1_o0eds"]
+
+[resource]
+script = ExtResource("1_o0eds")
+id = &"hp"
+display_name = "UPG_HP"
+description = "UPG_HP_DESC"
+stats = {
+&"max_health": Vector2(10, 0)
+}
+costs = PackedInt32Array(15, 30, 50, 80, 120)
+display_value = 10.0

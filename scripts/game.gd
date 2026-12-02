@@ -6,6 +6,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const START_WEAPON: String = "res://data/weapons/assault_rifle.tres"
 const START_SIDEARM: String = "res://data/weapons/pistol.tres"
 const START_TACTICAL: String = "res://data/tactical/frag.tres"
+const HUB_SCENE: String = "res://scenes/hub/hub.tscn"
 
 var level: Level
 var player: Player
@@ -30,7 +31,9 @@ func _ready() -> void:
 
 	player = PLAYER_SCENE.instantiate() as Player
 	add_child(player)
-	player.weapons.give(WeaponInstance.create(load(START_WEAPON) as WeaponData))
+	var op: OperatorData = RunManager.current_operator()
+	player.apply_operator(op)
+	player.weapons.give(WeaponInstance.create(op.start_weapon if op.start_weapon != null else load(START_WEAPON) as WeaponData))
 	player.weapons.give(WeaponInstance.create(load(START_SIDEARM) as WeaponData))
 	player.weapons.equip(0)
 	player.set_tactical(load(START_TACTICAL) as TacticalData)
@@ -104,11 +107,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Restarts with a new seed, or replays the same seed.
+## Same seed: restart the run immediately. Otherwise go back to the HQ.
 func restart(same_seed: bool) -> void:
-	RunManager.next_seed = RunManager.seed_value if same_seed else 0
+	if RunManager.running:
+		RunManager.finish_run(false)  # abandoned run still banks its Helix Data
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().reload_current_scene()
+	if same_seed:
+		RunManager.next_seed = RunManager.seed_value
+		get_tree().reload_current_scene()
+	else:
+		get_tree().change_scene_to_file(HUB_SCENE)
 
 
 # --- Run flow ----------------------------------------------------------------------------
@@ -173,7 +182,7 @@ func _on_player_died() -> void:
 
 
 func _show_end(victory: bool) -> void:
-	RunManager.running = false
+	RunManager.finish_run(victory)
 	var screen: EndScreen = EndScreen.new()
 	screen.victory = victory
 	screen.restart_requested.connect(restart)

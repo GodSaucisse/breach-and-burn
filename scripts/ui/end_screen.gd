@@ -39,6 +39,7 @@ func _ready() -> void:
 		["END_MONEY", str(RunManager.money_earned)],
 		["END_TIME", "%d:%02d" % [t / 60, t % 60]],
 		["END_SEED", str(RunManager.seed_value)],
+		["END_HELIX", "+%d" % RunManager.helix_earned],
 	]
 	for r: Array in rows:
 		var k: Label = UiStyle.label(tr(r[0]), 22, Color(0.8, 0.8, 0.8))
@@ -62,7 +63,7 @@ func _ready() -> void:
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 14)
 	vb.add_child(buttons)
-	var b_new: Button = UiStyle.button(tr("END_NEW_RUN").format({"key": Settings.action_label(&"reload")}))
+	var b_new: Button = UiStyle.button(tr("END_TO_HQ").format({"key": Settings.action_label(&"reload")}))
 	b_new.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_new.pressed.connect(func() -> void: restart_requested.emit(false))
 	buttons.add_child(b_new)

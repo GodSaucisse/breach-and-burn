@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var from: Vector3 = global_position
 	var to: Vector3 = from + velocity * delta
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER | Layers.SHIELD)
 	if is_instance_valid(source) and source is CollisionObject3D:
 		q.exclude = [(source as CollisionObject3D).get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)

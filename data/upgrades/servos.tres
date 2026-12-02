@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrade_data.gd" id="1_lbwjt"]
+
+[resource]
+script = ExtResource("1_lbwjt")
+id = &"servos"
+display_name = "UPG_SERVOS"
+description = "UPG_SERVOS_DESC"
+stats = {
+&"move_speed": Vector2(0, 0.03)
+}
+costs = PackedInt32Array(25, 50, 90)
+display_value = 3.0

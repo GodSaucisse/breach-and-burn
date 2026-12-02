@@ -224,6 +224,7 @@ func _on_died(info: DamageInfo) -> void:
 	Fx.explosion(global_position + Vector3.UP * 2.0, 6.0, Color(1.0, 0.5, 0.1), 0.8)
 	AudioManager.play_3d(&"explosion", global_position, 4.0)
 	EventBus.subtitle.emit("SPEAKER_BARON", "BARON_DEATH")
+	RunManager.award_helix(40)
 	super._on_died(info)
 	EventBus.boss_defeated.emit()
 

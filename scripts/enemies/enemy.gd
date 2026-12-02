@@ -667,6 +667,8 @@ func _on_died(_info: DamageInfo) -> void:
 		_laser.visible = false
 	_visor_mat.emission_energy_multiplier = 0.0
 	RunManager.kills += 1
+	if is_elite():
+		RunManager.award_helix(4)
 	EventBus.enemy_killed.emit(self)
 	Pickup.drop_random(get_parent(), global_position, 1.0 if is_elite() else data.loot_chance)
 	Pickup.drop_money(get_parent(), global_position, data.money * (3 if is_elite() else 1))

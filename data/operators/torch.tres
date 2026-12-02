@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="OperatorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/operator_data.gd" id="1_jjlx7"]
+[ext_resource type="Resource" path="res://data/weapons/assault_rifle.tres" id="2_uokrc"]
+
+[resource]
+script = ExtResource("1_jjlx7")
+id = &"torch"
+codename = "OP_TORCH"
+role = "OP_TORCH_ROLE"
+description = "OP_TORCH_DESC"
+ability_name = "OP_TORCH_ABILITY"
+ability_description = "OP_TORCH_ABILITY_DESC"
+start_weapon = ExtResource("2_uokrc")
+ability_cooldown = 16.0
+line_ability = "OP_TORCH_LINE_ABILITY"
+line_kill = "OP_TORCH_LINE_KILL"

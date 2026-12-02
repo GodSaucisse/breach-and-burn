@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/upgrade_data.gd" id="1_jkifr"]
+
+[resource]
+script = ExtResource("1_jkifr")
+id = &"scavenger"
+display_name = "UPG_SCAVENGER"
+description = "UPG_SCAVENGER_DESC"
+stats = {
+&"luck": Vector2(0.15, 0)
+}
+costs = PackedInt32Array(30, 60, 100)
+display_value = 15.0

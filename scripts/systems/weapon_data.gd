@@ -7,6 +7,15 @@ enum FireMode { SEMI, AUTO }
 @export var id: StringName = &""
 ## Translation key of the weapon name.
 @export var display_name: String = ""
+## Helix Data needed at the Armourer to find it in runs (0 = available from the start).
+@export var unlock_cost: int = 0
+
+
+func is_available() -> bool:
+	if unlock_cost <= 0:
+		return true
+	var sm: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("SaveManager")
+	return sm != null and bool(sm.call("is_unlocked", id, unlock_cost))
 
 @export_group("Firing")
 @export var fire_mode: FireMode = FireMode.AUTO

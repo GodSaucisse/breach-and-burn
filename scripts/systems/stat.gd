@@ -42,3 +42,7 @@ const TACTICAL_CHARGES: StringName = &"tactical_charges"  # add
 const SLOW_AIM: StringName = &"slow_aim"
 const DASH_RELOAD: StringName = &"dash_reload"
 const XRAY: StringName = &"xray"
+# Permanent upgrades (add)
+const START_MONEY: StringName = &"start_money"
+const REROLL_TOKENS: StringName = &"reroll_tokens"
+const LUCK: StringName = &"luck"                      # shifts weapon rarity rolls

@@ -40,8 +40,6 @@ func start_run(p_seed: int = 0) -> void:
 	seed_value = p_seed
 	rng.seed = p_seed
 	loot_rng.seed = p_seed * 7919 + 17
-	money = 0
-	reroll_tokens = 1
 	perks.clear()
 	implants.clear()
 	kills = 0
@@ -49,8 +47,38 @@ func start_run(p_seed: int = 0) -> void:
 	money_earned = 0
 	rooms_cleared = 0
 	elapsed = 0.0
+	helix_earned = 0
 	running = true
 	_rebuild_stats()
+	money = int(stats.get_add(Stat.START_MONEY))
+	reroll_tokens = 1 + int(stats.get_add(Stat.REROLL_TOKENS))
+
+
+## The operator chosen at the HQ.
+func current_operator() -> OperatorData:
+	var op: Resource = Database.find(Database.load_dir("res://data/operators"), SaveManager.selected_operator)
+	if op == null:
+		op = Database.find(Database.load_dir("res://data/operators"), &"torch")
+	return op as OperatorData
+
+
+## Helix Data earned during the run (saved when the run ends).
+var helix_earned: int = 0
+
+
+func award_helix(amount: int) -> void:
+	helix_earned += amount
+
+
+## Saves the run results (Helix Data + statistics). Called once by the end screen.
+func finish_run(victory: bool) -> void:
+	if not running:
+		return
+	running = false
+	if victory:
+		helix_earned += 25
+	SaveManager.add_helix(helix_earned)
+	SaveManager.record_run(victory, rooms_cleared, kills)
 
 
 func _process(delta: float) -> void:
@@ -100,6 +128,12 @@ func _rebuild_stats() -> void:
 			stats.add_all(p.stats, float(perks[id]))
 	for imp: ImplantData in implants:
 		stats.add_all(imp.stats)
+	# Permanent upgrades bought from the Engineer.
+	for r: Resource in Database.load_dir("res://data/upgrades"):
+		var u: UpgradeData = r as UpgradeData
+		var lv: int = SaveManager.upgrade_level(u.id)
+		if lv > 0:
+			stats.add_all(u.stats, float(lv))
 	modifiers_changed.emit()
 
 
@@ -115,7 +149,7 @@ func roll_perk_offers(count: int = 3) -> Array[PerkData]:
 	var weights: Array[float] = []
 	for r: Resource in Database.perks():
 		var p: PerkData = r as PerkData
-		if perk_level(p.id) >= p.max_level:
+		if perk_level(p.id) >= p.max_level or not p.is_available():
 			continue
 		var w: float = p.weight
 		for t: String in p.tags:

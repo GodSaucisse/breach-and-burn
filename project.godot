@@ -142,7 +142,7 @@ pause={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/run.fr.translation", "res://data/i18n/run.en.translation", "res://data/i18n/menu.fr.translation", "res://data/i18n/menu.en.translation")
+locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/run.fr.translation", "res://data/i18n/run.en.translation", "res://data/i18n/menu.fr.translation", "res://data/i18n/menu.en.translation", "res://data/i18n/hub.fr.translation", "res://data/i18n/hub.en.translation")
 locale/fallback="fr"
 
 [layer_names]
@@ -157,6 +157,7 @@ locale/fallback="fr"
 3d_physics/layer_8="pickup"
 3d_physics/layer_9="interactable"
 3d_physics/layer_10="trigger"
+3d_physics/layer_11="shield"
 
 [rendering]
 

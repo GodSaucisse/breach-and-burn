@@ -14,3 +14,4 @@ stats = {
 }
 display_value = 1.0
 color = Color(1, 0.3, 0.2, 1)
+unlock_cost = 60
