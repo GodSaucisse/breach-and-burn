@@ -9,4 +9,4 @@ Chaque asset externe est listé ici avec sa source et sa licence.
 
 | Asset | Auteur | Source | Licence |
 |-------|--------|--------|---------|
-| _(aucun pour l'instant)_ | | | |
+| _(aucun pour l'instant : formes, matériaux et sons provisoires sont générés par le code du jeu)_ | | | |

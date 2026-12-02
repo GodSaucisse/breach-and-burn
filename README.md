@@ -10,6 +10,25 @@ La société militaire privée **Helix Corp** a pris le contrôle d'une région.
 
 Double-cliquer sur `play.bat`.
 
+Les versions de test (Windows, Linux, macOS) sont publiées dans les [Releases](../../releases).
+
+## Contrôles (clavier/souris)
+
+Les touches suivent leur position physique : ZQSD sur AZERTY, WASD sur QWERTY.
+
+| Action | Touche |
+|--------|--------|
+| Se déplacer | ZQSD / WASD |
+| Sauter / double saut | Espace |
+| Sprint | Maj gauche |
+| S'accroupir / glisser (en sprint) | Ctrl gauche ou C |
+| Dash | E |
+| Tirer / viser | Clic gauche / clic droit |
+| Recharger | R |
+| Changer d'arme | Molette, 1, 2 |
+| Ramasser | F |
+| Pause | Échap |
+
 ## Structure
 
 | Dossier | Contenu |
