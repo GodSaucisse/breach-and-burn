@@ -4,9 +4,16 @@
 
 ## Phase en cours
 
-**Phase 7 — Finition** : terminée, **en attente de validation** par l'utilisateur. Prochaine : phase 8 (publication).
-Phase 6 validée par l'utilisateur.
+**Phase 8 — Publication** : en cours (version **v0.1.0**). Phases 6 et 7 validées par l'utilisateur.
 Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
+
+## Phase 8 — Ce qui est fait
+
+- Version du projet : **0.1.0** (affichée sur l'écran titre).
+- **README** complet : présentation, fonctionnalités, 7 captures (`docs/screenshots/`), téléchargement et installation par système (SmartScreen Windows, `chmod` Linux, **avertissement macOS non signé**), contrôles clavier et manette, développement.
+- Notes de version dans `.github/release_notes.md` (utilisées par le workflow, publiées en *prerelease*).
+- Secteur Helix encore un peu assombri (soleil 0,75, murs moins blancs) : il restait surexposé en qualité élevée.
+- Publier une nouvelle version : changer `config/version` dans `project.godot`, commit, puis `git tag vX.Y.Z` et `git push origin vX.Y.Z`.
 
 ## Phase 7 — Ce qui est fait
 

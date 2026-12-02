@@ -72,5 +72,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" build/*.zip \
             --title "Breach & Burn $GITHUB_REF_NAME" \
-            --notes "Version de test. Windows : dézipper et lancer BreachAndBurn.exe. Linux : lancer BreachAndBurn.x86_64. macOS : version non signée, faire clic droit > Ouvrir la première fois." \
+            --notes-file .github/release_notes.md \
             --prerelease
