@@ -76,6 +76,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	panel.modulate.a = 0.0
 	create_tween().tween_property(panel, "modulate:a", 1.0, 0.5)
+	b_new.grab_focus.call_deferred()
+	AudioManager.play_music(&"menu")
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -61,6 +61,14 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.room_cleared.connect(_on_room_cleared)
 	EventBus.shop_requested.connect(_open_shop)
+	# Dynamic music: calm while exploring, intense in combat, boss theme.
+	AudioManager.play_music(&"explore")
+	EventBus.room_entered.connect(func(i: int) -> void:
+		if not level.rooms[i].is_boss_room():
+			AudioManager.play_music(&"combat"))
+	EventBus.boss_spawned.connect(func(_b: Node3D) -> void: AudioManager.play_music(&"boss"))
+	EventBus.room_cleared.connect(func(_i: int) -> void: AudioManager.play_music(&"explore"))
+	EventBus.player_died.connect(func() -> void: AudioManager.play_music(&""))
 
 	if start_room == 0:
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
@@ -251,6 +259,8 @@ func _setup_environment() -> void:
 	sun.directional_shadow_max_distance = 80.0
 	sun.rotation_degrees = Vector3(-38.0, -35.0, 0.0)
 	add_child(sun)
+	Settings.apply_quality(env, sun)
+	Settings.graphics_changed.connect(func() -> void: Settings.apply_quality(env, sun))
 
 
 func _smoke_test() -> void:

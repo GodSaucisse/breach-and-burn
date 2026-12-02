@@ -73,6 +73,7 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 - **Marchand placé avant le boss** (un seul secteur pour l'instant) ; avec 4 secteurs il sera entre les secteurs.
 - **Implant après le boss** : le run s'arrête juste après pour l'instant (1 secteur) ; les implants deviendront utiles quand les secteurs 2 à 4 existeront.
 - **Ennemis élites** : pas encore (prévus avec la faction milice complète en phase 3).
+- **Assets audio (phase 3)** : Kenney.nl bloque les téléchargements automatiques (403, ne pas contourner). L'utilisateur a validé (02/12/2026) le téléchargement de ~44 Mo CC0 depuis OpenGameArt : Kenney Interface Sounds, Kenney Sci-Fi Sounds, « Gunshots », « Gun reload sounds », musiques « Fast Fight (looped) », « Battle Theme A » (cynicmusic), « Epic Boss Battle » (Juhani Junkala), « Loading Screen Loop ». Téléchargés dans `C:\Jeux\tools\downloads\oga` (hors dépôt). Modèles 3D (ville, personnages, armes) : générés par scripts Blender, pas de pack externe.
 - **Export macOS universel** : nécessite `textures/vram_compression/import_etc2_astc=true` (activé).
 - **CI** : le workflow GitHub Actions passe (tests + export des 3 plateformes). Aucune release publiée pour l'instant : créer un tag `v0.1.0` pour publier la première version de test.
 

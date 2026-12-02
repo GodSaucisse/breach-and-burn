@@ -43,6 +43,7 @@ func _ready() -> void:
 	var close: Button = UiStyle.button(tr("SHOP_CLOSE"))
 	close.pressed.connect(_close)
 	vb.add_child(close)
+	close.grab_focus.call_deferred()
 	_refresh()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -129,7 +130,7 @@ func _buy(i: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.is_action_pressed("interact")):
 		get_viewport().set_input_as_handled()
 		_close()
 

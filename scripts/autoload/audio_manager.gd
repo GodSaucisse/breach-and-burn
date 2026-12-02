@@ -32,13 +32,19 @@ func _ready() -> void:
 	_build_placeholders()
 
 
+## Plays an interface sound (UI bus).
+func play_ui(sound: StringName, volume_db: float = 0.0) -> void:
+	play(sound, volume_db, 0.0, &"UI")
+
+
 ## Plays a non-positional sound.
-func play(sound: StringName, volume_db: float = 0.0, pitch_variation: float = 0.06) -> void:
+func play(sound: StringName, volume_db: float = 0.0, pitch_variation: float = 0.06, bus: StringName = &"SFX") -> void:
 	var stream: AudioStream = _stream_for(sound)
 	if stream == null:
 		return
 	var p: AudioStreamPlayer = _players_2d[_next_2d]
 	_next_2d = (_next_2d + 1) % _players_2d.size()
+	p.bus = bus
 	p.stream = stream
 	p.volume_db = volume_db
 	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
@@ -105,6 +111,70 @@ func _build_placeholders() -> void:
 		else:
 			var gen: Callable = defs[key]
 			_streams[key] = gen.call()
+	# Any other file in the sfx folder is available by its name too.
+	for f: String in ResourceLoader.list_directory(SFX_DIR):
+		var base: StringName = StringName(f.get_basename())
+		if not _streams.has(base) and (f.ends_with(".ogg") or f.ends_with(".wav")):
+			_streams[base] = load(SFX_DIR + f)
+
+
+# --- Music --------------------------------------------------------------------------------
+
+const MUSIC_DIR: String = "res://assets/audio/music/"
+const MUSIC_FADE: float = 1.5
+
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _music_current: StringName = &""
+var _music_tween: Tween
+
+
+## Crossfades to a music track (menu, explore, combat, boss). Empty name = silence.
+func play_music(track: StringName) -> void:
+	if track == _music_current:
+		return
+	_music_current = track
+	if _music_a == null:
+		_music_a = _make_music_player()
+		_music_b = _make_music_player()
+	var old: AudioStreamPlayer = _music_a
+	var new: AudioStreamPlayer = _music_b
+	_music_a = new
+	_music_b = old
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = create_tween().set_parallel(true)
+	if old.playing:
+		_music_tween.tween_property(old, "volume_db", -60.0, MUSIC_FADE)
+		_music_tween.chain().tween_callback(old.stop)
+	if track == &"":
+		return
+	var stream: AudioStream = _music_stream(track)
+	if stream == null:
+		return
+	new.stream = stream
+	new.volume_db = -40.0
+	new.play()
+	_music_tween.tween_property(new, "volume_db", 0.0, MUSIC_FADE)
+
+
+func _make_music_player() -> AudioStreamPlayer:
+	var p: AudioStreamPlayer = AudioStreamPlayer.new()
+	p.bus = &"Music"
+	add_child(p)
+	# Loop by restarting (works for every format).
+	p.finished.connect(func() -> void:
+		if p == _music_a:
+			p.play())
+	return p
+
+
+func _music_stream(track: StringName) -> AudioStream:
+	for ext: String in ["ogg", "mp3", "wav"]:
+		var path: String = "%s%s.%s" % [MUSIC_DIR, track, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
 
 
 func _find_file(sound: StringName) -> String:

@@ -383,13 +383,44 @@ func _process(delta: float) -> void:
 
 func _gamepad_look(delta: float) -> void:
 	var look: Vector2 = Input.get_vector("look_left", "look_right", "look_up", "look_down")
-	if look.length() < 0.01:
+	var move: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var assist: float = Settings.aim_assist if Settings.using_gamepad else 0.0
+	# Aim assist: find the enemy closest to the crosshair inside a small cone.
+	var target_offset: Vector2 = Vector2.ZERO
+	var has_target: bool = false
+	if assist > 0.0:
+		var cone: float = deg_to_rad(4.0 + 4.0 * assist)
+		var best: float = cone
+		var cam_basis: Basis = camera.global_basis
+		for n: Node in get_tree().get_nodes_in_group("enemy"):
+			var e: Enemy = n as Enemy
+			if e.state == Enemy.State.DEAD:
+				continue
+			var to_e: Vector3 = (e.global_position + Vector3.UP * e.height * 0.6) - camera.global_position
+			if to_e.length() > 45.0:
+				continue
+			var local: Vector3 = cam_basis.inverse() * to_e.normalized()
+			if local.z > 0.0:
+				continue
+			var off: Vector2 = Vector2(atan2(local.x, -local.z), atan2(local.y, -local.z))
+			if off.length() < best:
+				best = off.length()
+				target_offset = off
+				has_target = true
+	if look.length() < 0.01 and move.length() < 0.1:
 		return
 	look = look * look.length()  # response curve
 	var speed: float = gamepad_look_speed * Settings.gamepad_sensitivity * weapons.get_sensitivity_scale()
+	if has_target:
+		speed *= 1.0 - 0.45 * assist  # slowdown over targets
 	var y_sign: float = -1.0 if Settings.invert_y else 1.0
 	rotate_y(-look.x * speed * delta)
 	_pitch = clampf(_pitch - look.y * speed * 0.7 * delta * y_sign, -1.55, 1.55)
+	# Light magnetism while the player is moving or aiming the stick.
+	if has_target:
+		var pull: float = clampf(assist * 3.0 * delta, 0.0, 1.0)
+		rotate_y(-target_offset.x * pull)
+		_pitch = clampf(_pitch + target_offset.y * pull, -1.55, 1.55)
 
 
 func _jump(v: float) -> void:

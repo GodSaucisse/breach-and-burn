@@ -58,6 +58,8 @@ func _build_cards() -> void:
 		c.queue_free()
 	for i: int in _items.size():
 		_cards.add_child(_make_card(i, _items[i] as ModifierData))
+	if _cards.get_child_count() > 0:
+		(_cards.get_child(_cards.get_child_count() - _items.size()) as Control).grab_focus.call_deferred()
 	_reroll_button.text = tr("PERK_REROLL").format({"n": RunManager.reroll_tokens})
 	_reroll_button.disabled = RunManager.reroll_tokens <= 0
 
