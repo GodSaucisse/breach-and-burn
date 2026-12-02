@@ -8,6 +8,7 @@ Origins are at the bottom center (props) or at the grip (weapons).
 Materials are flat colors; Godot replaces them with the shared stylized shader by color.
 """
 import math
+import sys
 import os
 import random
 
@@ -457,6 +458,14 @@ def build_weapons():
         lambda b, a, d: box("foregrip", (0.04, 0.05, 0.12), (0, 0.24, -0.1), a, 0.01),
         lambda b, a, d: box("stock", (0.03, 0.18, 0.04), (0, -0.16, 0.0), d, 0.005),
     ])
+    weapon("carbine", 0.52, 0.11, (0.3, 0.28, 0.22), (1.0, 0.82, 0.2), 0.14, [
+        lambda b, a, d: box("mag", (0.045, 0.06, 0.13), (0, 0.15, -0.1), d, 0.01, rot=(math.radians(-8), 0, 0)),
+        lambda b, a, d: box("stock", (0.05, 0.18, 0.08), (0, -0.14, -0.01), b, 0.01),
+        lambda b, a, d: box("handguard", (0.07, 0.18, 0.07), (0, 0.36, 0.0), a, 0.01),
+        lambda b, a, d: box("optic", (0.04, 0.09, 0.05), (0, 0.14, 0.085), d, 0.005),
+        lambda b, a, d: box("optic_glow", (0.03, 0.01, 0.03), (0, 0.185, 0.09), a, 0.0),
+        lambda b, a, d: box("gadget", (0.03, 0.08, 0.04), (0.05, 0.36, -0.01), a, 0.005),
+    ])
     weapon("sniper", 0.92, 0.12, (0.2, 0.25, 0.3), (0.2, 0.7, 1.0), 0.25, [
         lambda b, a, d: cyl("scope", 0.035, 0.32, (0, 0.28, 0.11), d, rot=(math.radians(90), 0, 0), verts=12),
         lambda b, a, d: cyl("lens", 0.04, 0.02, (0, 0.44, 0.11), a, rot=(math.radians(90), 0, 0), verts=12),
@@ -816,7 +825,10 @@ def bosses():
 
 # --- Main ------------------------------------------------------------------------------------------
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--only-weapons" in sys.argv:
+    build_weapons()
+    print("WEAPONS DONE")
+elif __name__ == "__main__":
     facade("windows", 0)
     facade("shop", 1)
     facade("ruined", 2)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_417v0"]
+
+[resource]
+script = ExtResource("1_417v0")
+id = &"phoenix_core"
+display_name = "MOD_PHOENIX_CORE"
+description = "MOD_PHOENIX_CORE_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"revive": Vector2(1, 0)
+}
+color = Color(0.2, 0.9, 1, 1)

@@ -19,6 +19,7 @@ static func damage_enemy(e: Enemy, amount: float, source: Node3D, pos: Vector3, 
 			amount *= 1.0 + RunManager.stats.get_mult(Stat.DAMAGE_VS_BURNING)
 		if e.status.is_shocked():
 			amount *= 1.0 + RunManager.stats.get_mult(Stat.DAMAGE_VS_SHOCKED)
+	amount *= _situational_mult(e, source, pos)
 	amount *= e.damage_taken_mult
 	# Frontal shield: hits coming from the front are mostly blocked.
 	if e.blocks_front() and source != null and is_instance_valid(source):
@@ -73,3 +74,25 @@ static func chain_lightning(from: Enemy, amount: float, jumps: int, jump_range: 
 		damage_enemy(best, amount, null, b, false, SHOCK_COLOR)
 		hit.append(best)
 		current = best
+
+
+## Perk / implant / recon bonuses that depend on the situation (distance, airborne, low HP...).
+static func _situational_mult(e: Enemy, source: Node3D, pos: Vector3) -> float:
+	var st: StatBlock = RunManager.stats
+	var m: float = 1.0
+	if e.health.max_health > 0.0 and e.health.ratio() < 0.35:
+		m *= 1.0 + st.get_mult(Stat.EXECUTE)
+	if e.marked_time > 0.0:
+		m *= 1.2  # Hawk's recon drone
+	var p: Player = source as Player
+	if p != null and is_instance_valid(p):
+		var d: float = p.global_position.distance_to(pos)
+		if d < 8.0:
+			m *= 1.0 + st.get_mult(Stat.CLOSE_DAMAGE)
+		elif d > 25.0:
+			m *= 1.0 + st.get_mult(Stat.FAR_DAMAGE)
+		if not p.is_on_floor():
+			m *= 1.0 + st.get_mult(Stat.AIR_DAMAGE)
+		if p.kinetic_left > 0.0:
+			m *= 1.0 + st.get_mult(Stat.DASH_DAMAGE_BUFF)
+	return m

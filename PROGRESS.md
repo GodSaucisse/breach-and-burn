@@ -4,8 +4,28 @@
 
 ## Phase en cours
 
-**Phase 5 — Secteurs 2 à 4 et run complet** : terminée et **validée** par l'utilisateur. Prochaine : phase 6.
-Phases 0 à 3 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
+**Phase 6 — Opérateurs et contenu** : terminée, **en attente de validation** par l'utilisateur. Prochaine : phase 7 (finition).
+Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
+
+## Phase 6 — Ce qui est fait
+
+- **6 opérateurs** (`data/operators`, générés par `tools/gen_data.gd`), chacun avec arme, stats, capacité (Q / A en AZERTY / RB), **passif** (`OperatorData.passive_stats`, ajouté aux stats du run) et répliques (début de run, capacité, élimination de temps en temps) :
+  - **Torch** (gratuit) : grenade surchargée ; passif : petite explosion à l'élimination.
+  - **Bulldozer** (120) : bouclier ; passif : +3 armure par élimination.
+  - **Flicker** (150, PM, 80 PV, rapide) : **Fantôme** = recharge tous les dashs + invisible 4 s (les ennemis normaux perdent sa trace, annulent leur attaque ; les boss continuent) ; passif : +1 charge de dash, recharge −15 %.
+  - **Hawk** (160, fusil de précision) : **drone de reconnaissance** (`ReconDrone`) qui marque tous les ennemis 9 s (visibles à travers les murs, +20 % de dégâts subis) ; passif : +25 % dégâts critiques.
+  - **Patch** (150, fusil à pompe) : **station de soin** au sol (`HealStation`, 14 PV/s puis armure, 9 s) ; passif : régénération 2 PV/s.
+  - **Sprocket** (180, **carabine**) : **tourelle automatique** (`AutoTurret`, 16 s, vise l'ennemi visible le plus proche) ; passif : +1 charge tactique.
+- **Carabine** (`data/weapons/carbine.tres`, modèle Blender, semi-auto précise ; légendaire « Clé à molette » : perforation +2 et explosion à l'élimination ; débloquable à l'Armurier pour 45).
+- **34 atouts** (+14) : balles vampires, perforantes, billard, blindage lourd, chargeur brûlant, infirmier de terrain, **tacticien** (recharge de capacité), récupérateur (charge tactique à l'élimination), coup de grâce (ennemis < 35 % PV), bout portant (< 8 m), longue portée (> 25 m), haute voltige (en l'air), feu de forêt (brûlures), porte-bonheur. Nouvelle étiquette « Capacité ». 7 d'entre eux se débloquent à l'Armurier.
+- **12 implants** (+7) : Surcadençage (capacité −35 %), **Noyau Phénix** (une réanimation par run à 50 % + explosion), Poussée d'adrénaline (dash rendu à l'élimination), Nano-armure (armure qui se régénère), Cœur d'orage, Protocole fantôme (invisible 1 s après un dash), Batterie cinétique (+50 % dégâts 2 s après un dash).
+- Bonus « situationnels » regroupés dans `Combat._situational_mult` (distance, en l'air, PV bas, marquage, après dash).
+- **Niveaux d'alerte** (0 à 5, cumulatifs) : 1 élites plus fréquentes · 2 ennemis plus rapides · 3 soins −40 % · 4 ennemis +25 % PV · 5 boss +40 % PV et ennemis +15 % dégâts. Récompense : **+25 % de Données Helix par niveau**. Débloqués par victoire (gagner au niveau N débloque N + 1). Sélecteur −/+ chez la Commandante, niveau affiché sur le bilan. Sauvegarde : `max_alert`, `selected_alert` (anciens fichiers compatibles).
+- **Intro** (`scenes/ui/intro.tscn`) : 5 messages de la Commandante tapés comme une transmission radio sur une carte tactique animée. Affichée une fois au premier « Jouer » (`intro_seen` sauvegardé), passable avec Échap, rejouable depuis la Commandante.
+- **Messages radio** : réplique de boss propre à chaque secteur (avant, « Le Baron » était annoncé partout), première élite du run, PV bas (une fois par secteur), chef d'escouade abattu (officier / technicien), mort, niveau d'alerte, réplique de l'opérateur au départ. Les sous-titres sont maintenant **mis en file d'attente** (plus d'écrasement) avec un petit grésillement radio, durée selon la longueur du texte.
+- Corrections : ligne « Seed » du panneau de la Commandante (texte vertical), erreur « null instance » quand une apparition d'ennemi se terminait après un changement de secteur.
+- **Tests** : 15 nouvelles vérifications (nombre d'atouts/implants, textes, chaque capacité, coup de grâce, tacticien, Noyau Phénix, alerte 4, déblocage d'alerte).
+- **Debug** : `--intro`, `--operator=<id>`, `--max-alert=N` (builds debug), `--alert=N` (niveau du run), `--use-ability` (déclenche la capacité après 1 s).
 
 ## Phase 5 — Ce qui est fait
 
@@ -88,6 +108,7 @@ Phases 0 à 3 : validées. Phase 4 : l'utilisateur a demandé de continuer (« r
 - Tests config : `"%GODOT_CONSOLE%" --headless --path . --script res://tests/run_tests.gd`
 - Test de partie : `"%GODOT_CONSOLE%" --headless --path . -- --test`
 - Capture : `"%GODOT_CONSOLE%" --path . -- --room=2 --enter --god --capture=<chemin.png> --capture-delay=300`
+- Capacité d'un opérateur : `"%GODOT_CONSOLE%" --path . -- --room=1 --enter --god --operator=hawk --use-ability`
 - Réimport (après ajout de scripts `class_name`, assets ou CSV) : `"%GODOT_CONSOLE%" --headless --path . --import`
 
 ## Environnement
@@ -126,7 +147,11 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 - Pas de couverture/flanc tactique pour l'IA (prévu avec l'armée régulière, phase 5).
 - Les modèles des armes du joueur peuvent traverser les murs de près (pas de rendu séparé du view model).
 - Avertissement Godot « ObjectDB instances leaked » à la fermeture en mode test (sans conséquence).
+- Les ennemis ne visent jamais la tourelle de Sprocket ni la station de Patch (choix de simplicité).
+- Pas de modèle 3D pour les opérateurs au QG (capsules colorées) : à faire en phase 7.
+- `python` n'est pas installé sur la machine : pour les scripts d'édition, utiliser le Python fourni avec Blender (`C:\Jeux\tools\blender\blender-5.3.0-windows-x64\5.*\python\bin\python.exe`).
+- Générer un seul groupe de modèles : `blender --background --python tools/blender/city_kit.py -- --only-weapons` (l'export Blender n'est pas déterministe : annuler les `.glb` modifiés sans raison).
 
 ## Prochaine étape
 
-Phase 6 — Opérateurs restants (Flicker, Hawk, Patch, Sprocket), 30+ atouts, 12+ implants, niveaux d'alerte, intro et messages radio (après validation de la phase 5).
+Phase 7 — Finition : équilibrage, performances, réglages graphiques, accessibilité (sous-titres, daltonisme), douilles / impacts / pas, effets visuels (après validation de la phase 6).

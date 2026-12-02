@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_lsnmd"]
+
+[resource]
+script = ExtResource("1_lsnmd")
+id = &"nano_armor"
+display_name = "MOD_NANO_ARMOR"
+description = "MOD_NANO_ARMOR_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"armor_regen": Vector2(4, 0)
+}
+display_value = 4.0
+color = Color(0.2, 0.9, 1, 1)

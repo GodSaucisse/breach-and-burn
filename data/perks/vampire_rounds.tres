@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_n4b3b"]
+
+[resource]
+script = ExtResource("1_n4b3b")
+id = &"vampire_rounds"
+display_name = "MOD_VAMPIRE_ROUNDS"
+description = "MOD_VAMPIRE_ROUNDS_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"lifesteal": Vector2(0.015, 0)
+}
+display_value = 1.5
+color = Color(0.35, 0.6, 1, 1)

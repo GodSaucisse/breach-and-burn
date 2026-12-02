@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="OperatorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/operator_data.gd" id="1_jg304"]
+[ext_resource type="Resource" path="res://data/weapons/shotgun.tres" id="2_tac4j"]
+
+[resource]
+script = ExtResource("1_jg304")
+id = &"patch"
+codename = "OP_PATCH"
+role = "OP_PATCH_ROLE"
+description = "OP_PATCH_DESC"
+ability_name = "OP_PATCH_ABILITY"
+ability_description = "OP_PATCH_ABILITY_DESC"
+start_weapon = ExtResource("2_tac4j")
+max_health = 110.0
+ability = 4
+ability_cooldown = 20.0
+passive_stats = {
+&"regen": Vector2(2, 0)
+}
+passive_description = "OP_PATCH_PASSIVE"
+unlock_cost = 150
+color = Color(0.95, 0.95, 0.95, 1)
+line_ability = "OP_PATCH_LINE_ABILITY"
+line_kill = "OP_PATCH_LINE_KILL"
+line_start = "OP_PATCH_LINE_START"

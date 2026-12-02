@@ -106,9 +106,12 @@ func _build_commander() -> void:
 	_list.add_child(UiStyle.label(tr("BRIEFING_OPERATOR").format({"name": tr(op.codename), "ability": tr(op.ability_name)}), 19, op.color.lightened(0.3)))
 	var s: Dictionary = SaveManager.stats
 	_list.add_child(UiStyle.label(tr("BRIEFING_STATS").format({"runs": s.get("runs", 0), "wins": s.get("wins", 0), "best": s.get("best_rooms", 0)}), 17, Color(0.75, 0.75, 0.75)))
-	_list.add_child(UiStyle.label(tr("BRIEFING_ALERT"), 17, Color(0.7, 0.7, 0.7)))
+	if SaveManager.max_alert <= 0:
+		_list.add_child(UiStyle.label(tr("BRIEFING_ALERT"), 17, Color(0.7, 0.7, 0.7)))
+	else:
+		_build_alert_selector()
 	var seed_row: HBoxContainer = HBoxContainer.new()
-	seed_row.add_child(UiStyle.label(tr("MENU_SEED"), 19))
+	seed_row.add_child(_nowrap(tr("MENU_SEED"), 19))
 	_seed_edit = LineEdit.new()
 	_seed_edit.placeholder_text = tr("MENU_SEED_HINT")
 	_seed_edit.custom_minimum_size.x = 260
@@ -119,6 +122,52 @@ func _build_commander() -> void:
 	launch.pressed.connect(_launch)
 	_list.add_child(launch)
 	launch.grab_focus.call_deferred()
+	var intro: Button = UiStyle.button(tr("BRIEFING_INTRO"), 17)
+	intro.pressed.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/ui/intro.tscn"))
+	_list.add_child(intro)
+
+
+## Alert level: - / + buttons, list of active modifiers and the reward bonus.
+func _build_alert_selector() -> void:
+	var lv: int = SaveManager.selected_alert
+	var red: Color = Color(1.0, 0.35, 0.25)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(_nowrap(tr("ALERT_LEVEL"), 22, red))
+	var minus: Button = UiStyle.button("-", 22)
+	minus.custom_minimum_size.x = 56
+	minus.disabled = lv <= 0
+	minus.pressed.connect(func() -> void:
+		SaveManager.set_alert(lv - 1)
+		AudioManager.play_ui(&"ui_click")
+		_refresh())
+	row.add_child(minus)
+	row.add_child(_nowrap("%d / %d" % [lv, SaveManager.max_alert], 26))
+	var plus: Button = UiStyle.button("+", 22)
+	plus.custom_minimum_size.x = 56
+	plus.disabled = lv >= SaveManager.max_alert
+	plus.pressed.connect(func() -> void:
+		SaveManager.set_alert(lv + 1)
+		AudioManager.play_ui(&"ui_click")
+		_refresh())
+	row.add_child(plus)
+	row.add_child(_nowrap(tr("ALERT_REWARD").format({"v": int(round((RunManager.alert_helix_mult(lv) - 1.0) * 100.0))}), 18, Color(0.3, 0.95, 1.0)))
+	_list.add_child(row)
+	if lv == 0:
+		_list.add_child(UiStyle.label(tr("ALERT_NONE"), 16, Color(0.75, 0.75, 0.75)))
+	for i: int in range(1, lv + 1):
+		_list.add_child(UiStyle.label("▲ " + tr("ALERT_MOD_%d" % i), 16, red.lightened(0.3)))
+	if SaveManager.max_alert < RunManager.MAX_ALERT:
+		_list.add_child(UiStyle.label(tr("ALERT_NEXT"), 15, Color(0.6, 0.6, 0.6)))
+
+
+func _nowrap(text: String, size: int, color: Color = Color.WHITE) -> Label:
+	var l: Label = UiStyle.label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
 
 
 func _launch() -> void:
@@ -182,12 +231,13 @@ func _build_engineer() -> void:
 # --- Recruiter -----------------------------------------------------------------------------
 
 func _build_recruiter() -> void:
-	for r: Resource in Database.load_dir("res://data/operators"):
+	for r: Resource in Database.operators():
 		var op: OperatorData = r as OperatorData
 		var ok: bool = SaveManager.is_unlocked(op.id, op.unlock_cost)
 		var selected: bool = SaveManager.selected_operator == op.id
 		var title: String = "%s — %s" % [tr(op.codename), tr(op.role)]
-		var desc: String = "%s\n%s : %s\n%s" % [tr(op.description), tr(op.ability_name), tr(op.ability_description),
+		var passive: String = ("\n" + tr("OP_PASSIVE") + " : " + tr(op.passive_description)) if op.passive_description != "" else ""
+		var desc: String = "%s\n%s : %s%s\n%s" % [tr(op.description), tr(op.ability_name), tr(op.ability_description), passive,
 			tr("OP_STATS").format({"hp": int(op.max_health), "armor": int(op.max_armor), "weapon": tr(op.start_weapon.display_name)})]
 		var btn: String = tr("HUB_SELECTED") if selected else (tr("HUB_SELECT") if ok else _buy_text(op.unlock_cost))
 		var enabled: bool = not selected and (ok or SaveManager.helix_data >= op.unlock_cost)

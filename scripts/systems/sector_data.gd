@@ -7,6 +7,8 @@ extends Resource
 ## Translation keys.
 @export var display_name: String = ""
 @export var radio_intro: String = ""
+## Commander line when the boss arena locks.
+@export var radio_boss: String = "RADIO_BOSS"
 ## Folder with the room templates (combat_*.tres, boss.tres, optional start.tres / rest.tres).
 @export var rooms_dir: String = ""
 @export var combat_rooms_min: int = 4

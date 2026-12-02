@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_sftsm"]
+
+[resource]
+script = ExtResource("1_sftsm")
+max_level = 2
+id = &"piercing_rounds"
+display_name = "MOD_PIERCING_ROUNDS"
+description = "MOD_PIERCING_ROUNDS_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"pierce": Vector2(1, 0)
+}
+display_value = 1.0
+color = Color(1, 0.6, 0.25, 1)
+unlock_cost = 45

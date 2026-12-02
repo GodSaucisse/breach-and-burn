@@ -13,5 +13,10 @@ ability_name = "OP_TORCH_ABILITY"
 ability_description = "OP_TORCH_ABILITY_DESC"
 start_weapon = ExtResource("2_uokrc")
 ability_cooldown = 16.0
+passive_stats = {
+&"explode_on_kill": Vector2(15, 0)
+}
+passive_description = "OP_TORCH_PASSIVE"
 line_ability = "OP_TORCH_LINE_ABILITY"
 line_kill = "OP_TORCH_LINE_KILL"
+line_start = "OP_TORCH_LINE_START"

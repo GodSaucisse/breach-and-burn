@@ -49,6 +49,9 @@ var elite_mod: StringName = &""
 var damage_taken_mult: float = 1.0
 var speed_mult: float = 1.0
 var cooldown_mult: float = 1.0
+## Seconds left of the recon mark (Hawk): visible through walls, takes more damage.
+var marked_time: float = 0.0
+var _saved_overlays: Dictionary = {}
 var windup_mult: float = 1.0
 var _throw_target: Vector3
 
@@ -102,7 +105,9 @@ func _ready() -> void:
 	add_child(col)
 
 	health = HealthComponent.new()
-	health.max_health = data.max_health * (2.2 if is_elite() else 1.0)
+	health.max_health = data.max_health * (2.2 if is_elite() else 1.0) * RunManager.alert_health_mult(self is BossBase)
+	speed_mult *= RunManager.alert_speed_mult()
+	cooldown_mult /= RunManager.alert_speed_mult()
 	add_child(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
@@ -452,7 +457,15 @@ func _physics_process(delta: float) -> void:
 		_los_timer = 0.2
 	var to_player: Vector3 = Util.flat(player.global_position - global_position)
 	_telegraph = 0.0
-	if player.health.is_dead or status.is_shocked():
+	if marked_time > 0.0:
+		marked_time -= delta
+		if marked_time <= 0.0:
+			_unmark()
+	# Invisible player (Flicker): regular enemies lose track and hold position. Bosses keep going.
+	var lost: bool = player.is_cloaked() and not (self is BossBase)
+	if lost and state == State.WINDUP:
+		_enter(State.CHASE)
+	if player.health.is_dead or status.is_shocked() or lost:
 		_set_hvel(Vector3.ZERO, delta * 3.0)
 	else:
 		_ai(delta, to_player.length(), to_player)
@@ -638,7 +651,7 @@ var _cover_timer: float = 0.0
 
 
 func _damage_mult() -> float:
-	return 1.25 if _buff_time > 0.0 else 1.0
+	return (1.25 if _buff_time > 0.0 else 1.0) * RunManager.alert_damage_mult()
 
 
 ## Officer aura, technician support, timers. Called every physics frame.
@@ -779,6 +792,25 @@ func _update_visuals_base(delta: float) -> void:
 				b.x *= 0.5 + t
 				b.y *= 0.5 + t
 				_laser.global_transform = Transform3D(b, (from + to) * 0.5)
+
+
+## Recon mark (Hawk's drone): silhouette through walls + bonus damage for `seconds`.
+func mark(seconds: float) -> void:
+	if marked_time <= 0.0 and RunManager.stat(Stat.XRAY) <= 0.0:
+		_saved_overlays.clear()
+		for c: Node in _visual.find_children("*", "MeshInstance3D", true, false):
+			_saved_overlays[c] = (c as MeshInstance3D).material_overlay
+		enable_xray()
+	marked_time = maxf(marked_time, seconds)
+
+
+func _unmark() -> void:
+	if RunManager.stat(Stat.XRAY) > 0.0:
+		return
+	for c: Variant in _saved_overlays:
+		if is_instance_valid(c):
+			(c as MeshInstance3D).material_overlay = _saved_overlays[c]
+	_saved_overlays.clear()
 
 
 ## "Helix eye" implant: red silhouette visible through walls.

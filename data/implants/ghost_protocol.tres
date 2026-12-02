@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_us6ii"]
+
+[resource]
+script = ExtResource("1_us6ii")
+id = &"ghost_protocol"
+display_name = "MOD_GHOST_PROTOCOL"
+description = "MOD_GHOST_PROTOCOL_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"dash_cloak": Vector2(1, 0)
+}
+display_value = 1.0
+color = Color(0.2, 0.9, 1, 1)

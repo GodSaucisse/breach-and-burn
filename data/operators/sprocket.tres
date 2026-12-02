@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="OperatorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/operator_data.gd" id="1_nevmn"]
+[ext_resource type="Resource" path="res://data/weapons/carbine.tres" id="2_g023u"]
+
+[resource]
+script = ExtResource("1_nevmn")
+id = &"sprocket"
+codename = "OP_SPROCKET"
+role = "OP_SPROCKET_ROLE"
+description = "OP_SPROCKET_DESC"
+ability_name = "OP_SPROCKET_ABILITY"
+ability_description = "OP_SPROCKET_ABILITY_DESC"
+start_weapon = ExtResource("2_g023u")
+max_armor = 60.0
+ability = 5
+ability_cooldown = 24.0
+passive_stats = {
+&"tactical_charges": Vector2(1, 0)
+}
+passive_description = "OP_SPROCKET_PASSIVE"
+unlock_cost = 180
+color = Color(1, 0.82, 0.2, 1)
+line_ability = "OP_SPROCKET_LINE_ABILITY"
+line_kill = "OP_SPROCKET_LINE_KILL"
+line_start = "OP_SPROCKET_LINE_START"

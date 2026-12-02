@@ -29,6 +29,12 @@ var rooms_cleared: int = 0
 var elapsed: float = 0.0
 var running: bool = false
 
+## Alert level of the run (0 = normal). Each level adds a modifier on top of the previous ones.
+const MAX_ALERT: int = 5
+var alert_level: int = 0
+## Radio lines already played this run (one-shot commander remarks).
+var _radio_done: Dictionary = {}
+
 
 func start_run(p_seed: int = 0) -> void:
 	if p_seed == 0:
@@ -38,10 +44,14 @@ func start_run(p_seed: int = 0) -> void:
 		randomize()
 		p_seed = randi_range(100000, 999999)
 	seed_value = p_seed
+	alert_level = clampi(SaveManager.selected_alert, 0, SaveManager.max_alert)
+	if Debug.args.has("alert"):
+		alert_level = clampi(int(Debug.args["alert"]), 0, MAX_ALERT)
 	rng.seed = p_seed
 	loot_rng.seed = p_seed * 7919 + 17
 	perks.clear()
 	implants.clear()
+	_radio_done.clear()
 	kills = 0
 	damage_dealt = 0.0
 	money_earned = 0
@@ -68,6 +78,14 @@ var helix_earned: int = 0
 var sector_index: int = 0
 
 
+## True the first time `key` is asked during the run (for one-shot radio lines).
+func radio_once(key: StringName) -> bool:
+	if _radio_done.has(key):
+		return false
+	_radio_done[key] = true
+	return true
+
+
 func award_helix(amount: int) -> void:
 	helix_earned += amount
 
@@ -79,8 +97,9 @@ func finish_run(victory: bool) -> void:
 	running = false
 	if victory:
 		helix_earned += 25
+	helix_earned = int(round(helix_earned * alert_helix_mult()))
 	SaveManager.add_helix(helix_earned)
-	SaveManager.record_run(victory, rooms_cleared, kills)
+	SaveManager.record_run(victory, rooms_cleared, kills, alert_level)
 
 
 func _process(delta: float) -> void:
@@ -130,6 +149,10 @@ func _rebuild_stats() -> void:
 			stats.add_all(p.stats, float(perks[id]))
 	for imp: ImplantData in implants:
 		stats.add_all(imp.stats)
+	# Passive bonus of the deployed operator.
+	var op: OperatorData = current_operator()
+	if op != null and not op.passive_stats.is_empty():
+		stats.add_all(op.passive_stats)
 	# Permanent upgrades bought from the Engineer.
 	for r: Resource in Database.load_dir("res://data/upgrades"):
 		var u: UpgradeData = r as UpgradeData
@@ -185,3 +208,34 @@ func roll_implant_offers(count: int = 3) -> Array[ImplantData]:
 	while result.size() < count and not pool.is_empty():
 		result.append(pool.pop_at(loot_rng.randi() % pool.size()))
 	return result
+
+
+# --- Alert levels ----------------------------------------------------------------------------
+# 1: more elites · 2: faster enemies · 3: less healing · 4: tougher enemies · 5: stronger bosses + harder hits
+
+func alert_elite_bonus() -> float:
+	return 0.08 if alert_level >= 1 else 0.0
+
+
+func alert_speed_mult() -> float:
+	return 1.15 if alert_level >= 2 else 1.0
+
+
+func alert_heal_mult() -> float:
+	return 0.6 if alert_level >= 3 else 1.0
+
+
+func alert_health_mult(is_boss: bool) -> float:
+	var m: float = 1.25 if alert_level >= 4 else 1.0
+	if is_boss and alert_level >= 5:
+		m *= 1.4
+	return m
+
+
+func alert_damage_mult() -> float:
+	return 1.15 if alert_level >= 5 else 1.0
+
+
+## Helix Data reward bonus: +25% per alert level.
+func alert_helix_mult(level: int = -1) -> float:
+	return 1.0 + 0.25 * (alert_level if level < 0 else level)

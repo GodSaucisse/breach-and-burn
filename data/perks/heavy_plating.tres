@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_n0by2"]
+
+[resource]
+script = ExtResource("1_n0by2")
+id = &"heavy_plating"
+display_name = "MOD_HEAVY_PLATING"
+description = "MOD_HEAVY_PLATING_DESC"
+tags = PackedStringArray("defense")
+stats = {
+&"max_armor": Vector2(20, 0)
+}
+display_value = 20.0
+color = Color(0.35, 0.6, 1, 1)

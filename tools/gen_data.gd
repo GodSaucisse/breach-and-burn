@@ -29,6 +29,21 @@ func _init() -> void:
 		["bounty", ["economy"], {Stat.MONEY_GAIN: Vector2(0, 0.2)}, 20, 3],
 		["demolition", ["explosive"], {Stat.EXPLODE_ON_KILL: Vector2(30, 0)}, 30, 3],
 		["grenadier", ["explosive"], {Stat.TACTICAL_CHARGES: Vector2(1, 0)}, 1, 2],
+		# Phase 6
+		["vampire_rounds", ["defense"], {Stat.LIFESTEAL: Vector2(0.015, 0)}, 1.5, 3],
+		["piercing_rounds", ["offense"], {Stat.PIERCE: Vector2(1, 0)}, 1, 2],
+		["bank_shot", ["offense"], {Stat.RICOCHET: Vector2(1, 0)}, 1, 2],
+		["heavy_plating", ["defense"], {Stat.MAX_ARMOR: Vector2(20, 0)}, 20, 3],
+		["hot_mag", ["ammo", "offense"], {Stat.ENDMAG_RATE: Vector2(0.25, 0)}, 25, 3],
+		["field_medic", ["defense"], {Stat.HEAL_ON_KILL: Vector2(3, 0)}, 3, 3],
+		["tactician", ["ability"], {Stat.ABILITY_COOLDOWN: Vector2(0, -0.12)}, 12, 3],
+		["salvager", ["explosive", "ability"], {Stat.TACTICAL_ON_KILL: Vector2(0.06, 0)}, 6, 3],
+		["executioner", ["crit"], {Stat.EXECUTE: Vector2(0, 0.3)}, 30, 3],
+		["point_blank", ["offense"], {Stat.CLOSE_DAMAGE: Vector2(0, 0.2)}, 20, 3],
+		["long_shot", ["crit"], {Stat.FAR_DAMAGE: Vector2(0, 0.25)}, 25, 3],
+		["high_flyer", ["mobility"], {Stat.AIR_DAMAGE: Vector2(0, 0.2)}, 20, 3],
+		["wildfire", ["fire"], {Stat.BURN_DAMAGE: Vector2(0, 0.35)}, 35, 3],
+		["lucky_charm", ["economy"], {Stat.LUCK: Vector2(0.2, 0)}, 20, 2],
 	]
 	for p: Array in perks:
 		var r: PerkData = PerkData.new()
@@ -43,6 +58,14 @@ func _init() -> void:
 		["twin_thrusters", ["mobility"], {Stat.DASH_CHARGES: Vector2(1, 0)}, 2],
 		["reflex_loader", ["ammo"], {Stat.DASH_RELOAD: Vector2(1, 0)}, 0],
 		["helix_eye", ["crit"], {Stat.XRAY: Vector2(1, 0), Stat.CRIT_DAMAGE: Vector2(0, 0.25)}, 25],
+		# Phase 6
+		["overclock", ["ability"], {Stat.ABILITY_COOLDOWN: Vector2(0, -0.35)}, 35],
+		["phoenix_core", ["defense"], {Stat.REVIVE: Vector2(1, 0)}, 0],
+		["adrenal_surge", ["mobility"], {Stat.DASH_ON_KILL: Vector2(1, 0)}, 0],
+		["nano_armor", ["defense"], {Stat.ARMOR_REGEN: Vector2(4, 0)}, 4],
+		["storm_heart", ["electric"], {Stat.SHOCK_CHANCE: Vector2(0.15, 0), Stat.DAMAGE_VS_SHOCKED: Vector2(0, 0.25)}, 15],
+		["ghost_protocol", ["mobility"], {Stat.DASH_CLOAK: Vector2(1.0, 0)}, 1],
+		["kinetic_battery", ["offense", "mobility"], {Stat.DASH_DAMAGE_BUFF: Vector2(0, 0.5)}, 50],
 	]
 	for p: Array in implants:
 		var r: ImplantData = ImplantData.new()
@@ -100,7 +123,9 @@ func _init() -> void:
 		_save(t, "res://data/tactical/%s.tres" % t.id)
 	# --- Unlock costs at the Armourer (0 = available from the start) ----------------------
 	var perk_costs: Dictionary = {"explosive_crits": 40, "overload": 40, "pyromaniac": 40, "bounty": 30,
-		"blade_dash": 50, "shockwave_jump": 50, "demolition": 60, "grenadier": 60}
+		"blade_dash": 50, "shockwave_jump": 50, "demolition": 60, "grenadier": 60,
+		"piercing_rounds": 45, "bank_shot": 45, "executioner": 40, "high_flyer": 40, "wildfire": 35,
+		"salvager": 50, "long_shot": 35}
 	for id: String in perk_costs:
 		var p: PerkData = load("res://data/perks/%s.tres" % id) as PerkData
 		p.unlock_cost = perk_costs[id]
@@ -128,9 +153,20 @@ func _init() -> void:
 		_save(r, "res://data/upgrades/%s.tres" % u[0])
 
 	# --- Operators ------------------------------------------------------------------------
+	# [id, weapon, hp, armor, speed, ability, cooldown, cost, color, passive stats]
 	var ops: Array = [
-		["torch", "assault_rifle", 100.0, 50.0, 1.0, OperatorData.Ability.SUPER_FRAG, 16.0, 0, Color(1.0, 0.5, 0.15)],
-		["bulldozer", "lmg", 150.0, 75.0, 0.9, OperatorData.Ability.SHIELD, 20.0, 120, Color(0.35, 0.6, 0.9)],
+		["torch", "assault_rifle", 100.0, 50.0, 1.0, OperatorData.Ability.SUPER_FRAG, 16.0, 0, Color(1.0, 0.5, 0.15),
+			{Stat.EXPLODE_ON_KILL: Vector2(15, 0)}],
+		["bulldozer", "lmg", 150.0, 75.0, 0.9, OperatorData.Ability.SHIELD, 20.0, 120, Color(0.35, 0.6, 0.9),
+			{Stat.ARMOR_ON_KILL: Vector2(3, 0)}],
+		["flicker", "smg", 80.0, 40.0, 1.12, OperatorData.Ability.CLOAK, 14.0, 150, Color(0.4, 1.0, 0.6),
+			{Stat.DASH_CHARGES: Vector2(1, 0), Stat.DASH_COOLDOWN: Vector2(0, -0.15)}],
+		["hawk", "sniper", 90.0, 50.0, 1.0, OperatorData.Ability.RECON, 22.0, 160, Color(0.55, 0.75, 1.0),
+			{Stat.CRIT_DAMAGE: Vector2(0, 0.25)}],
+		["patch", "shotgun", 110.0, 50.0, 1.0, OperatorData.Ability.HEAL_STATION, 20.0, 150, Color(0.95, 0.95, 0.95),
+			{Stat.REGEN: Vector2(2, 0)}],
+		["sprocket", "carbine", 100.0, 60.0, 1.0, OperatorData.Ability.TURRET, 24.0, 180, Color(1.0, 0.82, 0.2),
+			{Stat.TACTICAL_CHARGES: Vector2(1, 0)}],
 	]
 	for o: Array in ops:
 		var od: OperatorData = OperatorData.new()
@@ -143,6 +179,9 @@ func _init() -> void:
 		od.ability_description = "OP_%s_ABILITY_DESC" % key
 		od.line_ability = "OP_%s_LINE_ABILITY" % key
 		od.line_kill = "OP_%s_LINE_KILL" % key
+		od.line_start = "OP_%s_LINE_START" % key
+		od.passive_description = "OP_%s_PASSIVE" % key
+		od.passive_stats = o[9]
 		od.start_weapon = load("res://data/weapons/%s.tres" % o[1]) as WeaponData
 		od.max_health = o[2]
 		od.max_armor = o[3]
@@ -176,6 +215,7 @@ func _tag_color(tag: String) -> Color:
 		"explosive": return Color(1.0, 0.3, 0.2)
 		"ammo": return Color(0.85, 0.8, 0.6)
 		"economy": return Color(1.0, 0.8, 0.3)
+		"ability": return Color(0.85, 0.5, 1.0)
 	return Color(1.0, 0.6, 0.25)
 
 

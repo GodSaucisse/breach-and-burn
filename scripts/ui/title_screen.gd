@@ -3,6 +3,7 @@ extends Control
 
 const GAME_SCENE: String = "res://scenes/game.tscn"
 const HUB_SCENE: String = "res://scenes/hub/hub.tscn"
+const INTRO_SCENE: String = "res://scenes/ui/intro.tscn"
 
 var _seed_edit: LineEdit
 var _play_button: Button
@@ -11,6 +12,9 @@ var _bg: Control
 
 
 func _ready() -> void:
+	if Debug.has_arg("intro"):
+		get_tree().change_scene_to_file.call_deferred(INTRO_SCENE)
+		return
 	if Debug.has_arg("hub"):
 		get_tree().change_scene_to_file.call_deferred(HUB_SCENE)
 		return
@@ -121,7 +125,7 @@ func _draw_bg() -> void:
 func _on_play() -> void:
 	var t: String = _seed_edit.text.strip_edges()
 	RunManager.next_seed = int(t) if t.is_valid_int() else 0
-	get_tree().change_scene_to_file(HUB_SCENE)
+	get_tree().change_scene_to_file(HUB_SCENE if SaveManager.intro_seen else INTRO_SCENE)
 
 
 func _on_options() -> void:

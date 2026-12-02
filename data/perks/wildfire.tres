@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_7y3yi"]
+
+[resource]
+script = ExtResource("1_7y3yi")
+id = &"wildfire"
+display_name = "MOD_WILDFIRE"
+description = "MOD_WILDFIRE_DESC"
+tags = PackedStringArray("fire")
+stats = {
+&"burn_damage": Vector2(0, 0.35)
+}
+display_value = 35.0
+color = Color(1, 0.45, 0.1, 1)
+unlock_cost = 35

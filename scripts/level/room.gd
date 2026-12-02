@@ -54,7 +54,7 @@ func on_player_entered() -> void:
 		entrance_door.close()
 	EventBus.room_entered.emit(index)
 	if is_boss_room():
-		EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_BOSS")
+		EventBus.subtitle.emit("SPEAKER_COMMANDER", SectorGenerator.sector(RunManager.sector_index).radio_boss)
 		EventBus.banner.emit(tr("BANNER_BOSS"))
 		EventBus.boss_defeated.connect(_on_boss_defeated, CONNECT_ONE_SHOT)
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
@@ -84,7 +84,7 @@ func _start_wave(w: int) -> void:
 		if ed == null or not ed.vehicle:
 			p += Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
 		var elite: StringName = &""
-		if ed != null and ed.elite_allowed and RunManager.loot_rng.randf() < 0.06 + 0.04 * index:
+		if ed != null and ed.elite_allowed and RunManager.loot_rng.randf() < 0.06 + 0.04 * index + RunManager.alert_elite_bonus():
 			elite = Enemy.ELITE_MODS[RunManager.loot_rng.randi() % Enemy.ELITE_MODS.size()]
 		_telegraph_spawn(id, to_global(p), elite)
 
@@ -117,6 +117,8 @@ func _spawn_enemy(id: StringName, pos: Vector3, elite: StringName = &"") -> Enem
 	e.setup(ed)
 	if elite != &"":
 		e.make_elite(elite)
+		if RunManager.radio_once(&"elite"):
+			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_ELITE")
 	add_child(e)
 	e.global_position = pos + Vector3.UP * 0.1
 	var player: Node3D = get_tree().get_first_node_in_group("player") as Node3D

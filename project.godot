@@ -142,7 +142,7 @@ pause={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/run.fr.translation", "res://data/i18n/run.en.translation", "res://data/i18n/menu.fr.translation", "res://data/i18n/menu.en.translation", "res://data/i18n/hub.fr.translation", "res://data/i18n/hub.en.translation", "res://data/i18n/sectors.fr.translation", "res://data/i18n/sectors.en.translation")
+locale/translations=PackedStringArray("res://data/i18n/strings.fr.translation", "res://data/i18n/strings.en.translation", "res://data/i18n/run.fr.translation", "res://data/i18n/run.en.translation", "res://data/i18n/menu.fr.translation", "res://data/i18n/menu.en.translation", "res://data/i18n/hub.fr.translation", "res://data/i18n/hub.en.translation", "res://data/i18n/sectors.fr.translation", "res://data/i18n/sectors.en.translation", "res://data/i18n/phase6.fr.translation", "res://data/i18n/phase6.en.translation")
 locale/fallback="fr"
 
 [layer_names]

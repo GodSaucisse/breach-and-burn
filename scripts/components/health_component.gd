@@ -12,6 +12,8 @@ signal changed
 var health: float = 0.0
 var armor: float = 0.0
 var invulnerable: bool = false
+## Multiplies every heal (alert level 3: less healing).
+var heal_mult: float = 1.0
 var is_dead: bool = false
 
 
@@ -42,7 +44,7 @@ func apply_damage(info: DamageInfo) -> float:
 func heal(amount: float) -> void:
 	if is_dead:
 		return
-	health = minf(max_health, health + amount)
+	health = minf(max_health, health + amount * heal_mult)
 	changed.emit()
 
 

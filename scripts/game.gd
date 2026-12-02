@@ -75,11 +75,16 @@ func _ready() -> void:
 	EventBus.boss_spawned.connect(func(_b: Node3D) -> void: AudioManager.play_music(&"boss"))
 	EventBus.room_cleared.connect(func(_i: int) -> void: AudioManager.play_music(&"explore"))
 	EventBus.player_died.connect(func() -> void: AudioManager.play_music(&""))
+	_connect_radio()
 
 	if start_room == 0:
 		_announce_sector()
 	if Debug.args.has("show"):
 		get_tree().create_timer(0.8).timeout.connect(_debug_show.bind(str(Debug.args["show"])))
+	if Debug.has_arg("use-ability"):
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			player.ability_cooldown_left = 0.0
+			player._use_ability())
 	if Debug.has_arg("smoke-test"):
 		_smoke_test()
 	if Debug.has_arg("test"):
@@ -197,7 +202,32 @@ func _next_sector() -> void:
 func _announce_sector() -> void:
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
 		EventBus.banner.emit(tr(sector.display_name))
-		EventBus.subtitle.emit("SPEAKER_COMMANDER", sector.radio_intro))
+		EventBus.subtitle.emit("SPEAKER_COMMANDER", sector.radio_intro)
+		if sector_index == 0:
+			if RunManager.alert_level > 0:
+				EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_ALERT")
+			var op: OperatorData = player.operator if player != null else null
+			if op != null and op.line_start != "":
+				EventBus.subtitle.emit(op.codename, op.line_start))
+
+
+## Commander remarks during the run: low health, squad leader down, death.
+func _connect_radio() -> void:
+	var leader_cd: Array[float] = [0.0]
+	EventBus.player_damaged.connect(func(_info: DamageInfo) -> void:
+		if player != null and not player.health.is_dead and player.health.ratio() < 0.3 \
+				and RunManager.radio_once(StringName("low_hp_%d" % sector_index)):
+			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_LOW_HP_%d" % (randi() % 3 + 1)))
+	EventBus.enemy_killed.connect(func(e: Node3D) -> void:
+		var en: Enemy = e as Enemy
+		if en == null or en.data == null or not (en.data.aura or en.data.id == &"technician"):
+			return
+		var now: float = Time.get_ticks_msec() / 1000.0
+		if now > leader_cd[0]:
+			leader_cd[0] = now + 30.0
+			EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_LEADER_DOWN"))
+	EventBus.player_died.connect(func() -> void:
+		EventBus.subtitle.emit("SPEAKER_COMMANDER", "RADIO_DEATH_%d" % (randi() % 3 + 1)))
 
 
 func _apply_sector_look() -> void:

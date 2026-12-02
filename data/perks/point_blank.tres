@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_au71l"]
+
+[resource]
+script = ExtResource("1_au71l")
+id = &"point_blank"
+display_name = "MOD_POINT_BLANK"
+description = "MOD_POINT_BLANK_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"close_damage": Vector2(0, 0.2)
+}
+display_value = 20.0
+color = Color(1, 0.6, 0.25, 1)

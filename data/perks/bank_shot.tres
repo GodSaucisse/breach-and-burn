@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_avbl3"]
+
+[resource]
+script = ExtResource("1_avbl3")
+max_level = 2
+id = &"bank_shot"
+display_name = "MOD_BANK_SHOT"
+description = "MOD_BANK_SHOT_DESC"
+tags = PackedStringArray("offense")
+stats = {
+&"ricochet": Vector2(1, 0)
+}
+display_value = 1.0
+color = Color(1, 0.6, 0.25, 1)
+unlock_cost = 45

@@ -17,7 +17,12 @@ max_armor = 75.0
 speed_mult = 0.9
 ability = 1
 ability_cooldown = 20.0
+passive_stats = {
+&"armor_on_kill": Vector2(3, 0)
+}
+passive_description = "OP_BULLDOZER_PASSIVE"
 unlock_cost = 120
 color = Color(0.35, 0.6, 0.9, 1)
 line_ability = "OP_BULLDOZER_LINE_ABILITY"
 line_kill = "OP_BULLDOZER_LINE_KILL"
+line_start = "OP_BULLDOZER_LINE_START"

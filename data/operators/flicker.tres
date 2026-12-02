@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="OperatorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/operator_data.gd" id="1_1o2yc"]
+[ext_resource type="Resource" path="res://data/weapons/smg.tres" id="2_cbaok"]
+
+[resource]
+script = ExtResource("1_1o2yc")
+id = &"flicker"
+codename = "OP_FLICKER"
+role = "OP_FLICKER_ROLE"
+description = "OP_FLICKER_DESC"
+ability_name = "OP_FLICKER_ABILITY"
+ability_description = "OP_FLICKER_ABILITY_DESC"
+start_weapon = ExtResource("2_cbaok")
+max_health = 80.0
+max_armor = 40.0
+speed_mult = 1.12
+ability = 2
+ability_cooldown = 14.0
+passive_stats = {
+&"dash_charges": Vector2(1, 0),
+&"dash_cooldown": Vector2(0, -0.15)
+}
+passive_description = "OP_FLICKER_PASSIVE"
+unlock_cost = 150
+color = Color(0.4, 1, 0.6, 1)
+line_ability = "OP_FLICKER_LINE_ABILITY"
+line_kill = "OP_FLICKER_LINE_KILL"
+line_start = "OP_FLICKER_LINE_START"

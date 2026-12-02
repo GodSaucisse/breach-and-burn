@@ -13,12 +13,24 @@ var unlocked: Dictionary = {}
 ## upgrade id -> level
 var upgrades: Dictionary = {}
 var selected_operator: StringName = &"torch"
+## Highest alert level unlocked (each victory at level N unlocks N + 1) and the chosen one.
+var max_alert: int = 0
+var selected_alert: int = 0
+## The intro is shown once, before the first visit to the HQ.
+var intro_seen: bool = false
 var stats: Dictionary = {"runs": 0, "wins": 0, "best_rooms": 0, "total_kills": 0, "helix_total": 0}
 
 
 func _ready() -> void:
 	if not _arg("fresh-save") and not _arg("test"):
 		load_game()
+	# Debug overrides (screenshots): --operator=<id>, --max-alert=<n>
+	for a: String in (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()):
+		if a.begins_with("--operator="):
+			selected_operator = StringName(a.get_slice("=", 1))
+		elif a.begins_with("--max-alert="):
+			max_alert = int(a.get_slice("=", 1))
+			selected_alert = max_alert
 
 
 func load_game() -> void:
@@ -36,6 +48,9 @@ func load_game() -> void:
 	unlocked = d.get("unlocked", {})
 	upgrades = d.get("upgrades", {})
 	selected_operator = StringName(str(d.get("selected_operator", "torch")))
+	max_alert = int(d.get("max_alert", 0))
+	selected_alert = int(d.get("selected_alert", 0))
+	intro_seen = bool(d.get("intro_seen", false))
 	var s: Dictionary = d.get("stats", {})
 	for k: Variant in s:
 		stats[k] = s[k]
@@ -50,6 +65,9 @@ func save_game() -> void:
 		"unlocked": unlocked,
 		"upgrades": upgrades,
 		"selected_operator": String(selected_operator),
+		"max_alert": max_alert,
+		"selected_alert": selected_alert,
+		"intro_seen": intro_seen,
 		"stats": stats,
 	}
 	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -125,12 +143,23 @@ func total_upgrade_levels() -> int:
 
 # --- Run results ------------------------------------------------------------------------
 
-func record_run(victory: bool, rooms: int, kills: int) -> void:
+func record_run(victory: bool, rooms: int, kills: int, alert: int = 0) -> void:
 	stats["runs"] = int(stats.get("runs", 0)) + 1
 	if victory:
 		stats["wins"] = int(stats.get("wins", 0)) + 1
+		max_alert = clampi(maxi(max_alert, alert + 1), 0, 5)
 	stats["best_rooms"] = maxi(int(stats.get("best_rooms", 0)), rooms)
 	stats["total_kills"] = int(stats.get("total_kills", 0)) + kills
+	_touch()
+
+
+func set_alert(level: int) -> void:
+	selected_alert = clampi(level, 0, max_alert)
+	_touch()
+
+
+func mark_intro_seen() -> void:
+	intro_seen = true
 	_touch()
 
 

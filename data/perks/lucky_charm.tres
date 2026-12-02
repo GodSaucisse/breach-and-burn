@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_0gjw1"]
+
+[resource]
+script = ExtResource("1_0gjw1")
+max_level = 2
+id = &"lucky_charm"
+display_name = "MOD_LUCKY_CHARM"
+description = "MOD_LUCKY_CHARM_DESC"
+tags = PackedStringArray("economy")
+stats = {
+&"luck": Vector2(0.2, 0)
+}
+display_value = 20.0
+color = Color(1, 0.8, 0.3, 1)

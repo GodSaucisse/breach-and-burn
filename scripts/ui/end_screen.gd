@@ -40,6 +40,7 @@ func _ready() -> void:
 		["END_TIME", "%d:%02d" % [t / 60, t % 60]],
 		["END_SEED", str(RunManager.seed_value)],
 		["END_HELIX", "+%d" % RunManager.helix_earned],
+		["END_ALERT", str(RunManager.alert_level)],
 	]
 	for r: Array in rows:
 		var k: Label = UiStyle.label(tr(r[0]), 22, Color(0.8, 0.8, 0.8))

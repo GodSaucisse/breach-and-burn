@@ -177,6 +177,95 @@ func _run() -> void:
 		shop._close()
 		await _wait(0.2)
 
+	# --- Phase 6: content, operators, abilities, alert levels ------------------------------
+	_check(Database.perks().size() >= 30, "at least 30 perks (%d)" % Database.perks().size())
+	_check(Database.implants().size() >= 12, "at least 12 implants (%d)" % Database.implants().size())
+	var ops: Array[Resource] = Database.operators()
+	_check(ops.size() == 6 and (ops[0] as OperatorData).id == &"torch", "6 operators, Torch first")
+	var texts_ok: bool = true
+	for r: Resource in ops:
+		var od: OperatorData = r as OperatorData
+		texts_ok = texts_ok and od.start_weapon != null and tr(od.codename) != od.codename and tr(od.passive_description) != od.passive_description
+	for r: Resource in Database.perks() + Database.implants():
+		texts_ok = texts_ok and tr((r as ModifierData).description) != (r as ModifierData).description
+	_check(texts_ok, "every operator / perk / implant has its texts and weapon")
+	var p6_room: Room = level.rooms[1]
+	player.teleport(p6_room.global_position + Vector3(0, 0.2, -6.0))
+	await _wait(0.2)
+	var dummy: Enemy = p6_room._spawn_enemy(&"rifleman", player.global_position + Vector3(0, 0, -6.0))
+	await _wait(0.2)
+	var saved_op: OperatorData = player.operator
+	# Flicker: invisibility + dash refill
+	player.operator = Database.find(ops, &"flicker") as OperatorData
+	player.dash_charges = 0
+	player.ability_cooldown_left = 0.0
+	player._use_ability()
+	_check(player.is_cloaked() and player.dash_charges == player.max_dash_charges(), "Flicker: invisible + dashes refilled")
+	player.cloak_left = 0.0
+	# Hawk: recon drone marks enemies (+20% damage)
+	player.operator = Database.find(ops, &"hawk") as OperatorData
+	player.ability_cooldown_left = 0.0
+	player._use_ability()
+	await _wait(1.3)
+	_check(dummy.marked_time > 0.0 and is_equal_approx(Combat._situational_mult(dummy, null, dummy.global_position), 1.2), "Hawk: recon drone marks enemies")
+	# Patch: healing station
+	player.operator = Database.find(ops, &"patch") as OperatorData
+	player.ability_cooldown_left = 0.0
+	player.health.health = 30.0
+	player._use_ability()
+	await _wait(1.0)
+	_check(player.health.health > 36.0, "Patch: healing station heals (%d HP)" % int(player.health.health))
+	# Sprocket: turret shoots the enemy
+	player.operator = Database.find(ops, &"sprocket") as OperatorData
+	player.ability_cooldown_left = 0.0
+	player._use_ability()
+	var turret: AutoTurret = null
+	for tn: Node in player.get_parent().get_children():
+		if tn is AutoTurret:
+			turret = tn
+	_check(turret != null, "Sprocket: turret deployed")
+	if turret != null and is_instance_valid(dummy):
+		turret.global_position = dummy.global_position + Vector3(3.0, 0.0, 0.0)
+		var hp_before: float = dummy.health.health
+		await _wait(2.0)
+		_check(not is_instance_valid(dummy) or dummy.health.health < hp_before, "Sprocket: turret damages enemies")
+	player.operator = saved_op
+	# Perks / implants with new mechanics
+	if not is_instance_valid(dummy) or dummy.health.is_dead:
+		dummy = p6_room._spawn_enemy(&"thug", player.global_position + Vector3(0, 0, -6.0))
+		await _wait(0.1)
+	if dummy != null:
+		var base_mult: float = Combat._situational_mult(dummy, null, dummy.global_position)
+		RunManager.add_perk(Database.find(Database.perks(), &"executioner") as PerkData)
+		dummy.health.health = dummy.health.max_health * 0.2
+		_check(Combat._situational_mult(dummy, null, dummy.global_position) > base_mult * 1.25, "Executioner: bonus vs low-health enemies")
+		dummy.health.apply_damage(DamageInfo.make(99999.0, player, dummy.global_position))
+	var cd_before: float = player.current_ability_cooldown()
+	RunManager.add_perk(Database.find(Database.perks(), &"tactician") as PerkData)
+	_check(player.current_ability_cooldown() < cd_before, "Tactician: shorter ability cooldown")
+	RunManager.add_implant(Database.find(Database.implants(), &"phoenix_core") as ImplantData)
+	player.god_mode = false
+	player.take_damage(DamageInfo.make(99999.0, null, player.global_position))
+	_check(not player.health.is_dead and absf(player.health.health - player.health.max_health * 0.5) < 1.0, "Phoenix core: lethal hit revives at 50%")
+	await _wait(2.2)
+	player.god_mode = true
+	RunManager.implants.clear()
+	RunManager.perks.clear()
+	RunManager._rebuild_stats()
+	# Alert levels
+	RunManager.alert_level = 4
+	var tough: Enemy = p6_room._spawn_enemy(&"thug", player.global_position + Vector3(0, 0, -6.0))
+	await _wait(0.1)
+	_check(is_equal_approx(tough.health.max_health, tough.data.max_health * 1.25) and tough.speed_mult > 1.1, "alert 4: enemies tougher and faster")
+	_check(RunManager.alert_heal_mult() < 1.0 and is_equal_approx(RunManager.alert_helix_mult(), 2.0), "alert 4: less healing, +100% Helix Data")
+	tough.health.apply_damage(DamageInfo.make(99999.0, player, tough.global_position))
+	RunManager.alert_level = 0
+	var saved_max: int = SaveManager.max_alert
+	SaveManager.record_run(true, 5, 10, 2)
+	_check(SaveManager.max_alert == 3, "a victory at alert 2 unlocks alert 3")
+	SaveManager.max_alert = saved_max
+	await _wait(0.5)
+
 	# --- Boss -> implant -> end screen ---------------------------------------------------
 	var boss_room: Room = level.rooms[n - 1]
 	for i: int in range(1, n - 1):

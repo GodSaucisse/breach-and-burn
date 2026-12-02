@@ -216,4 +216,6 @@ func spawn_marker(pos: Vector3, duration: float, on_done: Callable) -> void:
 	tw.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0), duration)
 	tw.chain().tween_callback(func() -> void:
 		mi.queue_free()
-		on_done.call())
+		# The room that asked for the spawn may be gone (sector change, restart).
+		if on_done.is_valid():
+			on_done.call())

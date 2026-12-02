@@ -38,6 +38,9 @@ var _hit_color: Color = Color.WHITE
 var _damage_marks: Array[Dictionary] = []
 var _banner_tween: Tween
 var _subtitle_time: float = 0.0
+## Radio lines waiting for the current one to finish: [speaker_key, text_key].
+var _subtitle_queue: Array = []
+var _cloak_tint: ColorRect
 
 
 func setup(p: Player) -> void:
@@ -136,6 +139,12 @@ func _ready() -> void:
 	_banner.modulate.a = 0.0
 	root.add_child(_banner)
 
+	# Invisibility tint (Flicker)
+	_cloak_tint = ColorRect.new()
+	_cloak_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cloak_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cloak_tint.color = Color(0.3, 0.8, 1.0, 0.0)
+	root.add_child(_cloak_tint)
 	# Bottom center: radio subtitles
 	_subtitle = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
 	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -295,7 +304,13 @@ func _process(delta: float) -> void:
 
 	_subtitle_time -= delta
 	if _subtitle_time <= 0.0:
-		_subtitle.modulate.a = move_toward(_subtitle.modulate.a, 0.0, delta * 2.0)
+		if not _subtitle_queue.is_empty():
+			var next: Array = _subtitle_queue.pop_front()
+			_display_subtitle(next[0], next[1])
+		else:
+			_subtitle.modulate.a = move_toward(_subtitle.modulate.a, 0.0, delta * 2.0)
+	var tint: float = 0.12 + 0.04 * sin(Time.get_ticks_msec() * 0.01) if player.is_cloaked() else 0.0
+	_cloak_tint.color.a = move_toward(_cloak_tint.color.a, tint, delta * 2.0)
 
 	_fps.visible = Debug.show_fps
 	if _fps.visible:
@@ -406,9 +421,19 @@ func show_banner(text: String) -> void:
 
 
 func show_subtitle(speaker_key: String, text_key: String) -> void:
+	# A line is still being read: queue this one (keep the queue short).
+	if _subtitle_time > 0.8:
+		if _subtitle_queue.size() < 3:
+			_subtitle_queue.append([speaker_key, text_key])
+		return
+	_display_subtitle(speaker_key, text_key)
+
+
+func _display_subtitle(speaker_key: String, text_key: String) -> void:
 	_subtitle.text = "[%s]  %s" % [tr(speaker_key).to_upper(), tr(text_key)]
 	_subtitle.modulate.a = 1.0
-	_subtitle_time = 4.0
+	_subtitle_time = clampf(1.5 + tr(text_key).length() * 0.035, 2.5, 5.5)
+	AudioManager.play(&"zap", -18.0, 0.1, &"Voice")
 
 
 func show_end_screen(title: String, body: String) -> void:

@@ -57,6 +57,13 @@ var tactical: TacticalData
 var tactical_charges: int = 0
 var operator: OperatorData
 var ability_cooldown_left: float = 0.0
+var _ability_cooldown_total: float = 1.0
+## Invisibility (Flicker's ability, "Ghost protocol" implant): enemies lose track of the player.
+var cloak_left: float = 0.0
+## "Kinetic battery" implant: damage bonus right after a dash.
+var kinetic_left: float = 0.0
+var _revives_used: int = 0
+var _kill_line_cd: float = 0.0
 var _since_damage: float = 10.0
 var _regen_accum: float = 0.0
 var _blade_hit: Array[Enemy] = []
@@ -119,6 +126,7 @@ func _ready() -> void:
 	health.max_health = max_health
 	health.max_armor = max_armor
 	add_child(health)
+	health.heal_mult = RunManager.alert_heal_mult()
 	health.died.connect(_on_died)
 
 	weapons = WeaponManager.new()
@@ -191,6 +199,14 @@ func _on_enemy_killed(_e: Node3D) -> void:
 	var heal: float = stat(Stat.HEAL_ON_KILL)
 	if heal > 0.0:
 		health.heal(heal)
+	if stat(Stat.DASH_ON_KILL) > 0.0 and dash_charges < max_dash_charges():
+		dash_charges += 1
+	if randf() < stat(Stat.TACTICAL_ON_KILL):
+		add_tactical_charge(1)
+	# Operator's kill line, now and then.
+	if operator != null and operator.line_kill != "" and _kill_line_cd <= 0.0 and randf() < 0.2:
+		_kill_line_cd = 12.0
+		EventBus.subtitle.emit(operator.codename, operator.line_kill)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -226,6 +242,9 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("tactical"):
 		_use_tactical()
 	ability_cooldown_left = maxf(0.0, ability_cooldown_left - delta)
+	cloak_left = maxf(0.0, cloak_left - delta)
+	kinetic_left = maxf(0.0, kinetic_left - delta)
+	_kill_line_cd = maxf(0.0, _kill_line_cd - delta)
 	if Input.is_action_just_pressed("ability"):
 		_use_ability()
 	_jump_buffer = maxf(0.0, _jump_buffer - delta)
@@ -262,6 +281,10 @@ func _physics_process(delta: float) -> void:
 		_blade_hit.clear()
 		if stat(Stat.DASH_RELOAD) > 0.0:
 			weapons.instant_reload()
+		if stat(Stat.DASH_CLOAK) > 0.0:
+			cloak(stat(Stat.DASH_CLOAK))
+		if RunManager.stats.get_mult(Stat.DASH_DAMAGE_BUFF) > 0.0:
+			kinetic_left = 2.0
 		_fov_kick = 1.0
 		if is_sliding:
 			_stop_slide()
@@ -555,6 +578,11 @@ func take_damage(info: DamageInfo) -> void:
 	if god_mode or health.is_dead:
 		return
 	_since_damage = 0.0
+	# "Phoenix core" implant: a lethal hit revives the player once per run.
+	if info.amount >= health.health + health.armor and _revives_used < int(stat(Stat.REVIVE)):
+		_revives_used += 1
+		_phoenix_revive()
+		return
 	health.apply_damage(info)
 	EventBus.player_damaged.emit(info)
 	add_trauma(clampf(info.amount / 40.0, 0.15, 0.5))
@@ -564,6 +592,9 @@ func take_damage(info: DamageInfo) -> void:
 ## Regeneration perk: heals after 3 s without taking damage.
 func _update_regen(delta: float) -> void:
 	_since_damage += delta
+	var armor_regen: float = stat(Stat.ARMOR_REGEN)
+	if armor_regen > 0.0 and _since_damage >= 3.0 and health.armor < health.max_armor:
+		health.add_armor(armor_regen * delta)
 	var regen: float = stat(Stat.REGEN)
 	if regen <= 0.0 or _since_damage < 3.0 or health.health >= health.max_health:
 		return
@@ -623,21 +654,54 @@ func apply_operator(op: OperatorData) -> void:
 	health.health = health.max_health
 	health.armor = health.max_armor
 	ability_cooldown_left = 3.0
+	_ability_cooldown_total = 3.0
 
 
 func ability_ratio() -> float:
 	if operator == null:
 		return 0.0
-	return 1.0 - ability_cooldown_left / operator.ability_cooldown
+	return 1.0 - ability_cooldown_left / _ability_cooldown_total
+
+
+func current_ability_cooldown() -> float:
+	return operator.ability_cooldown * maxf(0.3, 1.0 + RunManager.stats.get_mult(Stat.ABILITY_COOLDOWN))
+
+
+func is_cloaked() -> bool:
+	return cloak_left > 0.0
+
+
+func cloak(seconds: float) -> void:
+	if cloak_left <= 0.0:
+		AudioManager.play(&"zap", -6.0)
+	cloak_left = maxf(cloak_left, seconds)
+
+
+## "Phoenix core" implant: back on your feet with half health, blast around you.
+func _phoenix_revive() -> void:
+	health.health = health.max_health * 0.5
+	health.armor = health.max_armor
+	health.changed.emit()
+	health.invulnerable = true
+	get_tree().create_timer(2.0).timeout.connect(func() -> void: health.invulnerable = false)
+	var c: Color = Color(1.0, 0.55, 0.15)
+	Fx.explosion(global_position + Vector3.UP, 6.0, c, 0.6)
+	Combat.area_damage(global_position + Vector3.UP, 6.0, 120.0, self, c)
+	EventBus.banner.emit(tr("BANNER_PHOENIX"))
+	add_trauma(0.6)
 
 
 func _use_ability() -> void:
 	if operator == null or ability_cooldown_left > 0.0:
 		AudioManager.play(&"deny", -8.0)
 		return
-	ability_cooldown_left = operator.ability_cooldown
+	_ability_cooldown_total = current_ability_cooldown()
+	ability_cooldown_left = _ability_cooldown_total
 	if operator.line_ability != "":
 		EventBus.subtitle.emit(operator.codename, operator.line_ability)
+	var fwd: Vector3 = -global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
 	match operator.ability:
 		OperatorData.Ability.SUPER_FRAG:
 			var t: TacticalData = (load("res://data/tactical/frag.tres") as TacticalData).duplicate() as TacticalData
@@ -655,11 +719,36 @@ func _use_ability() -> void:
 			AudioManager.play(&"throw", -2.0)
 		OperatorData.Ability.SHIELD:
 			var s: DeployableShield = DeployableShield.new()
-			var fwd: Vector3 = -global_basis.z
-			fwd.y = 0.0
 			get_parent().add_child(s)
-			s.global_position = global_position + fwd.normalized() * 2.2
+			s.global_position = global_position + fwd * 2.2
 			s.rotation.y = rotation.y
+		OperatorData.Ability.CLOAK:
+			# Flicker: every dash charge back + a few seconds of invisibility.
+			dash_charges = max_dash_charges()
+			dash_cooldown_left = 0.0
+			cloak(4.0)
+		OperatorData.Ability.RECON:
+			var d: ReconDrone = ReconDrone.new()
+			d.player = self
+			get_parent().add_child(d)
+			d.global_position = global_position + Vector3.UP * 3.0
+		OperatorData.Ability.HEAL_STATION:
+			var h: HealStation = HealStation.new()
+			h.player = self
+			get_parent().add_child(h)
+			h.global_position = _ground_point(global_position + fwd * 1.2)
+		OperatorData.Ability.TURRET:
+			var tu: AutoTurret = AutoTurret.new()
+			get_parent().add_child(tu)
+			tu.global_position = _ground_point(global_position + fwd * 2.0)
+			tu.rotation.y = rotation.y
+
+
+## Floor point under `p` (or `p` itself if nothing is below).
+func _ground_point(p: Vector3) -> Vector3:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p + Vector3.DOWN * 6.0, Layers.WORLD)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else p
 
 
 func _use_tactical() -> void:

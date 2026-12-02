@@ -43,6 +43,16 @@ static func tacticals() -> Array[Resource]:
 	return load_dir("res://data/tactical")
 
 
+## Operators sorted by unlock cost (the starting operator first).
+static func operators() -> Array[Resource]:
+	var list: Array[Resource] = load_dir("res://data/operators").duplicate()
+	list.sort_custom(func(a: Resource, b: Resource) -> bool:
+		var ca: int = int(a.get("unlock_cost"))
+		var cb: int = int(b.get("unlock_cost"))
+		return ca < cb or (ca == cb and str(a.get("id")) < str(b.get("id"))))
+	return list
+
+
 static func find(list: Array[Resource], id: StringName) -> Resource:
 	for r: Resource in list:
 		if r.get("id") == id:

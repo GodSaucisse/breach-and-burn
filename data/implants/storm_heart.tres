@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ImplantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/implant_data.gd" id="1_gf4jt"]
+
+[resource]
+script = ExtResource("1_gf4jt")
+id = &"storm_heart"
+display_name = "MOD_STORM_HEART"
+description = "MOD_STORM_HEART_DESC"
+tags = PackedStringArray("electric")
+stats = {
+&"damage_vs_shocked": Vector2(0, 0.25),
+&"shock_chance": Vector2(0.15, 0)
+}
+display_value = 15.0
+color = Color(0.2, 0.9, 1, 1)

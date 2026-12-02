@@ -38,10 +38,22 @@ const BLADE_DASH: StringName = &"blade_dash"          # add, damage
 const SHOCKWAVE_JUMP: StringName = &"shockwave_jump"  # add, damage
 const MONEY_GAIN: StringName = &"money_gain"          # mult
 const TACTICAL_CHARGES: StringName = &"tactical_charges"  # add
+const ABILITY_COOLDOWN: StringName = &"ability_cooldown"  # mult (negative = faster)
+const TACTICAL_ON_KILL: StringName = &"tactical_on_kill"  # add, chance to regain a tactical charge
+const EXECUTE: StringName = &"execute"                # mult, damage vs enemies under 35% HP
+const CLOSE_DAMAGE: StringName = &"close_damage"      # mult, damage within 8 m
+const FAR_DAMAGE: StringName = &"far_damage"          # mult, damage beyond 25 m
+const AIR_DAMAGE: StringName = &"air_damage"          # mult, damage while airborne
+const BURN_DAMAGE: StringName = &"burn_damage"        # mult, burn damage over time
 # Implants (add, 1 = active)
 const SLOW_AIM: StringName = &"slow_aim"
 const DASH_RELOAD: StringName = &"dash_reload"
 const XRAY: StringName = &"xray"
+const REVIVE: StringName = &"revive"                  # add, number of revives per run
+const DASH_ON_KILL: StringName = &"dash_on_kill"      # add, kills refill a dash charge
+const ARMOR_REGEN: StringName = &"armor_regen"        # add, armor per second out of combat
+const DASH_CLOAK: StringName = &"dash_cloak"          # add, seconds of invisibility after a dash
+const DASH_DAMAGE_BUFF: StringName = &"dash_damage_buff"  # mult, damage for 2 s after a dash
 # Permanent upgrades (add)
 const START_MONEY: StringName = &"start_money"
 const REROLL_TOKENS: StringName = &"reroll_tokens"

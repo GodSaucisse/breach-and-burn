@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_w48ay"]
+
+[resource]
+script = ExtResource("1_w48ay")
+id = &"hot_mag"
+display_name = "MOD_HOT_MAG"
+description = "MOD_HOT_MAG_DESC"
+tags = PackedStringArray("ammo", "offense")
+stats = {
+&"endmag_rate": Vector2(0.25, 0)
+}
+display_value = 25.0
+color = Color(0.85, 0.8, 0.6, 1)

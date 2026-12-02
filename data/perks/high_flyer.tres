@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_cuiow"]
+
+[resource]
+script = ExtResource("1_cuiow")
+id = &"high_flyer"
+display_name = "MOD_HIGH_FLYER"
+description = "MOD_HIGH_FLYER_DESC"
+tags = PackedStringArray("mobility")
+stats = {
+&"air_damage": Vector2(0, 0.2)
+}
+display_value = 20.0
+color = Color(0.4, 1, 0.6, 1)
+unlock_cost = 40

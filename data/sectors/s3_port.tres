@@ -8,6 +8,7 @@ id = &"port"
 index = 2
 display_name = "SECTOR_3"
 radio_intro = "RADIO_SECTOR_3"
+radio_boss = "RADIO_BOSS_3"
 rooms_dir = "res://data/rooms/sector3"
 enemy_pool = {"merc": 3.0, "rocketeer": 1.2, "flasher": 1.0, "heavy": 0.7, "crane_sniper": 1.0}
 max_per_wave = {"rocketeer": 2, "heavy": 1, "crane_sniper": 2, "flasher": 2}

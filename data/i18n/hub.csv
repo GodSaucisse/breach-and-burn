@@ -32,7 +32,7 @@ NPC_RECRUITER_LINE_2,"Chaque opérateur change ta façon de jouer. Choisis bien.
 BRIEFING_S1,"OPÉRATION « BRÈCHE » — Secteur 1 : Ville en ruines. La milice locale tient le quartier pour Helix Corp. Objectif : traverser le secteur et neutraliser leur chef, le Baron.","OPERATION ""BREACH"" — Sector 1: Ruined City. The local militia holds the district for Helix Corp. Objective: cross the sector and take down their boss, the Baron."
 BRIEFING_OPERATOR,"Opérateur déployé : {name} (capacité : {ability}). Change d'opérateur auprès du Recruteur.","Deployed operator: {name} (ability: {ability}). Change operator with the Recruiter."
 BRIEFING_STATS,"Runs : {runs}   ·   Victoires : {wins}   ·   Record : {best} salles","Runs: {runs}   ·   Wins: {wins}   ·   Best: {best} rooms"
-BRIEFING_ALERT,"Niveaux d'alerte : se débloqueront après ta première victoire (bientôt).","Alert levels: unlocked after your first victory (coming soon)."
+BRIEFING_ALERT,"Niveaux d'alerte : se débloquent après ta première victoire.","Alert levels: unlocked after your first victory."
 BRIEFING_LAUNCH,"LANCER L'OPÉRATION","LAUNCH OPERATION"
 ARMOURER_WEAPONS,"Armes (apparaissent ensuite dans les runs)","Weapons (then appear during runs)"
 ARMOURER_PERKS,"Atouts (rejoignent le choix après les salles)","Perks (join the post-room choices)"

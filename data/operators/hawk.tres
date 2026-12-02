@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="OperatorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/operator_data.gd" id="1_l5k0x"]
+[ext_resource type="Resource" path="res://data/weapons/sniper.tres" id="2_e1r76"]
+
+[resource]
+script = ExtResource("1_l5k0x")
+id = &"hawk"
+codename = "OP_HAWK"
+role = "OP_HAWK_ROLE"
+description = "OP_HAWK_DESC"
+ability_name = "OP_HAWK_ABILITY"
+ability_description = "OP_HAWK_ABILITY_DESC"
+start_weapon = ExtResource("2_e1r76")
+max_health = 90.0
+ability = 3
+ability_cooldown = 22.0
+passive_stats = {
+&"crit_damage": Vector2(0, 0.25)
+}
+passive_description = "OP_HAWK_PASSIVE"
+unlock_cost = 160
+color = Color(0.55, 0.75, 1, 1)
+line_ability = "OP_HAWK_LINE_ABILITY"
+line_kill = "OP_HAWK_LINE_KILL"
+line_start = "OP_HAWK_LINE_START"

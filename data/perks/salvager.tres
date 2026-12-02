@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_ovtw3"]
+
+[resource]
+script = ExtResource("1_ovtw3")
+id = &"salvager"
+display_name = "MOD_SALVAGER"
+description = "MOD_SALVAGER_DESC"
+tags = PackedStringArray("explosive", "ability")
+stats = {
+&"tactical_on_kill": Vector2(0.06, 0)
+}
+display_value = 6.0
+color = Color(1, 0.3, 0.2, 1)
+unlock_cost = 50

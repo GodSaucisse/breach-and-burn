@@ -242,7 +242,7 @@ func _station_props(id: String, root: Node3D, accent: Color) -> void:
 		"recruiter":
 			# Operator line-up (silhouettes in operator colors)
 			var j: int = 0
-			for r: Resource in Database.load_dir("res://data/operators"):
+			for r: Resource in Database.operators():
 				var op: OperatorData = r as OperatorData
 				var m: MeshInstance3D = MeshInstance3D.new()
 				var cm: CapsuleMesh = CapsuleMesh.new()

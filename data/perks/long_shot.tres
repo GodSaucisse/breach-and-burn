@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/perk_data.gd" id="1_l08ey"]
+
+[resource]
+script = ExtResource("1_l08ey")
+id = &"long_shot"
+display_name = "MOD_LONG_SHOT"
+description = "MOD_LONG_SHOT_DESC"
+tags = PackedStringArray("crit")
+stats = {
+&"far_damage": Vector2(0, 0.25)
+}
+display_value = 25.0
+color = Color(1, 0.85, 0.15, 1)
+unlock_cost = 35

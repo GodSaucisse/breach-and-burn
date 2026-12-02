@@ -38,6 +38,6 @@ func _process(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = TICK
 			var pos: Vector3 = enemy.global_position + Vector3.UP * enemy.height * 0.7
-			Combat.damage_enemy(enemy, _burn_dps * TICK, null, pos, false, Combat.BURN_COLOR)
+			Combat.damage_enemy(enemy, _burn_dps * TICK * (1.0 + RunManager.stats.get_mult(Stat.BURN_DAMAGE)), null, pos, false, Combat.BURN_COLOR)
 		if _burn_time <= 0.0:
 			_burn_dps = 0.0

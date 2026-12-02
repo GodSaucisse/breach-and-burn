@@ -8,6 +8,7 @@ id = &"helix"
 index = 3
 display_name = "SECTOR_4"
 radio_intro = "RADIO_SECTOR_4"
+radio_boss = "RADIO_BOSS_4"
 rooms_dir = "res://data/rooms/sector4"
 enemy_pool = {"exo": 3.0, "drone": 2.0, "robot": 1.0, "energy_shield": 1.0, "laser_sniper": 0.8, "technician": 0.6}
 max_per_wave = {"technician": 1, "robot": 2, "laser_sniper": 2, "energy_shield": 2}
