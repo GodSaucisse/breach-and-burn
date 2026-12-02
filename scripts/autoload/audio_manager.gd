@@ -1,2 +1,213 @@
 extends Node
-## Music layers and one-shot sounds. Buses: Master, Music, SFX, Voice, UI.
+## Sound effects (pooled players). Buses: Master, Music, SFX, Voice, UI.
+##
+## Every sound is looked up first as a file in res://assets/audio/sfx/<name>.(ogg|wav),
+## so placeholders can be replaced without touching code. Otherwise a procedural
+## placeholder sound is synthesized at startup.
+
+const SFX_DIR: String = "res://assets/audio/sfx/"
+const RATE: int = 22050
+
+var _streams: Dictionary = {}
+var _players_2d: Array[AudioStreamPlayer] = []
+var _players_3d: Array[AudioStreamPlayer3D] = []
+var _next_2d: int = 0
+var _next_3d: int = 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i: int in 16:
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = &"SFX"
+		add_child(p)
+		_players_2d.append(p)
+	for i: int in 24:
+		var p3: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		p3.bus = &"SFX"
+		p3.unit_size = 6.0
+		p3.max_distance = 80.0
+		add_child(p3)
+		_players_3d.append(p3)
+	_build_placeholders()
+
+
+## Plays a non-positional sound.
+func play(sound: StringName, volume_db: float = 0.0, pitch_variation: float = 0.06) -> void:
+	var stream: AudioStream = _stream_for(sound)
+	if stream == null:
+		return
+	var p: AudioStreamPlayer = _players_2d[_next_2d]
+	_next_2d = (_next_2d + 1) % _players_2d.size()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	p.play()
+
+
+## Plays a sound at a world position.
+func play_3d(sound: StringName, pos: Vector3, volume_db: float = 0.0, pitch_variation: float = 0.08) -> void:
+	var stream: AudioStream = _stream_for(sound)
+	if stream == null:
+		return
+	var p: AudioStreamPlayer3D = _players_3d[_next_3d]
+	_next_3d = (_next_3d + 1) % _players_3d.size()
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	p.global_position = pos
+	p.play()
+
+
+func _stream_for(sound: StringName) -> AudioStream:
+	if _streams.has(sound):
+		return _streams[sound]
+	return null
+
+
+# --- Procedural placeholders -------------------------------------------------
+
+func _build_placeholders() -> void:
+	var defs: Dictionary = {
+		&"shot_pistol": func() -> AudioStreamWAV: return _noise_shot(0.2, 26.0, 0.5, 170.0, 0.6),
+		&"shot_rifle": func() -> AudioStreamWAV: return _noise_shot(0.18, 30.0, 0.55, 120.0, 0.7),
+		&"shot_shotgun": func() -> AudioStreamWAV: return _noise_shot(0.45, 11.0, 0.35, 75.0, 0.9),
+		&"shot_sniper": func() -> AudioStreamWAV: return _noise_shot(0.7, 8.0, 0.6, 58.0, 1.0),
+		&"enemy_shot": func() -> AudioStreamWAV: return _noise_shot(0.16, 30.0, 0.28, 220.0, 0.4),
+		&"explosion": func() -> AudioStreamWAV: return _noise_shot(1.0, 4.5, 0.1, 45.0, 1.0),
+		&"hit": func() -> AudioStreamWAV: return _tone(1700.0, 1600.0, 0.05, 60.0, 0.5),
+		&"hit_crit": func() -> AudioStreamWAV: return _tone(2400.0, 2900.0, 0.09, 35.0, 0.55),
+		&"kill": func() -> AudioStreamWAV: return _two_tone(900.0, 1500.0, 0.07, 0.55),
+		&"hurt": func() -> AudioStreamWAV: return _noise_shot(0.2, 18.0, 0.15, 160.0, 0.9),
+		&"empty": func() -> AudioStreamWAV: return _noise_shot(0.04, 120.0, 0.9, 900.0, 0.3),
+		&"reload": func() -> AudioStreamWAV: return _clicks([0.0, 0.2], 0.35),
+		&"weapon_draw": func() -> AudioStreamWAV: return _clicks([0.0, 0.08], 0.2),
+		&"dash": func() -> AudioStreamWAV: return _whoosh(0.28, false),
+		&"spawn": func() -> AudioStreamWAV: return _whoosh(0.6, true),
+		&"mantle": func() -> AudioStreamWAV: return _whoosh(0.15, false),
+		&"land": func() -> AudioStreamWAV: return _noise_shot(0.12, 30.0, 0.08, 70.0, 0.5),
+		&"windup": func() -> AudioStreamWAV: return _tone(320.0, 950.0, 0.5, 2.0, 0.35),
+		&"door": func() -> AudioStreamWAV: return _noise_shot(0.8, 4.0, 0.04, 48.0, 0.8),
+		&"pickup": func() -> AudioStreamWAV: return _arpeggio([660.0, 880.0, 1320.0], 0.06, 0.4),
+		&"room_clear": func() -> AudioStreamWAV: return _arpeggio([523.0, 659.0, 784.0, 1046.0], 0.09, 0.4),
+		&"boss_roar": func() -> AudioStreamWAV: return _noise_shot(1.2, 2.5, 0.06, 70.0, 1.0),
+	}
+	for key: StringName in defs:
+		var path: String = _find_file(key)
+		if path != "":
+			_streams[key] = load(path)
+		else:
+			var gen: Callable = defs[key]
+			_streams[key] = gen.call()
+
+
+func _find_file(sound: StringName) -> String:
+	for ext: String in ["ogg", "wav"]:
+		var path: String = "%s%s.%s" % [SFX_DIR, sound, ext]
+		if ResourceLoader.exists(path):
+			return path
+	return ""
+
+
+func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i: int in samples.size():
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var s: AudioStreamWAV = AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate = RATE
+	s.stereo = false
+	s.data = data
+	return s
+
+
+## Gunshot-like: low-passed noise burst + pitched-down thump.
+func _noise_shot(dur: float, decay: float, cutoff: float, thump_freq: float, thump_amt: float) -> AudioStreamWAV:
+	var n: int = int(dur * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var lp: float = 0.0
+	var phase: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / RATE
+		lp += cutoff * (randf_range(-1.0, 1.0) - lp)
+		var f: float = thump_freq * maxf(0.3, 1.0 - t * 2.0)
+		phase += TAU * f / RATE
+		var thump: float = sin(phase) * exp(-t * decay * 0.5) * thump_amt
+		var attack: float = minf(1.0, t * 400.0)
+		out[i] = (lp * 1.8 + thump) * exp(-t * decay) * attack * 0.8
+	return _make_wav(out)
+
+
+func _tone(f0: float, f1: float, dur: float, decay: float, vol: float) -> AudioStreamWAV:
+	var n: int = int(dur * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var phase: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / RATE
+		phase += TAU * lerpf(f0, f1, t / dur) / RATE
+		var env: float = exp(-t * decay) * minf(1.0, t * 800.0) * minf(1.0, (dur - t) * 200.0)
+		out[i] = sin(phase) * env * vol
+	return _make_wav(out)
+
+
+func _two_tone(f0: float, f1: float, step: float, vol: float) -> AudioStreamWAV:
+	var n: int = int(step * 2.0 * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var phase: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / RATE
+		var f: float = f0 if t < step else f1
+		phase += TAU * f / RATE
+		var local_t: float = fmod(t, step)
+		out[i] = (sin(phase) + 0.3 * sin(phase * 2.0)) * exp(-local_t * 25.0) * vol
+	return _make_wav(out)
+
+
+func _clicks(times: Array, dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	for i: int in n:
+		var t: float = float(i) / RATE
+		var v: float = 0.0
+		for ct: float in times:
+			if t >= ct:
+				v += randf_range(-1.0, 1.0) * exp(-(t - ct) * 150.0)
+		out[i] = v * 0.6
+	return _make_wav(out)
+
+
+func _whoosh(dur: float, reverse: bool) -> AudioStreamWAV:
+	var n: int = int(dur * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var lp: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / RATE
+		var p: float = t / dur
+		if reverse:
+			p = 1.0 - p
+		var cutoff: float = lerpf(0.05, 0.35, p)
+		lp += cutoff * (randf_range(-1.0, 1.0) - lp)
+		out[i] = lp * sin(PI * t / dur) * 1.4
+	return _make_wav(out)
+
+
+func _arpeggio(freqs: Array, step: float, vol: float) -> AudioStreamWAV:
+	var n: int = int(step * freqs.size() * RATE + 0.15 * RATE)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	for i: int in n:
+		var t: float = float(i) / RATE
+		var v: float = 0.0
+		for k: int in freqs.size():
+			var st: float = k * step
+			if t >= st:
+				var lt: float = t - st
+				v += sin(TAU * float(freqs[k]) * lt) * exp(-lt * 14.0)
+		out[i] = v * vol * 0.5
+	return _make_wav(out)

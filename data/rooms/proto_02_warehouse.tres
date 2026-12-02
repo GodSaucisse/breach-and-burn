@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RoomData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/room_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warehouse"
+size = Vector2(30, 34)
+floor_color = Color(0.5, 0.48, 0.42, 1)
+wall_color = Color(0.62, 0.55, 0.45, 1)
+cover_color = Color(0.6, 0.4, 0.25, 1)
+covers = Array[AABB]([AABB(-15, 0, -26, 8, 2, 10), AABB(-7, 0, -21, 2, 1, 2), AABB(6, 0, -14, 2, 1.6, 6), AABB(-4, 0, -12, 3, 1.1, 1), AABB(8, 0, -26, 6, 3, 2)])
+spawn_points = Array[Vector3]([Vector3(-11, 2, -20), Vector3(10, 0, -31), Vector3(0, 0, -31), Vector3(-5, 0, -29), Vector3(12, 0, -19)])
+waves = Array[String](["rifleman,thug,thug", "charger,thug,rifleman"])

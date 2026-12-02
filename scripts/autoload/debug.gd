@@ -1,19 +1,32 @@
 extends Node
 ## Debug helpers. Disabled in exported release builds.
 ##
-## Capture mode: run the game with `-- --capture=<path.png> [--capture-delay=<frames>]`
-## to save the viewport as a PNG, then quit. Used for automated visual checks.
+## Command line (after `--`):
+##   --capture=<path.png> [--capture-delay=<frames>]  save a screenshot then quit
+##   --room=<n>        start in room n
+##   --god             invincible player
+##   --smoke-test      quit after a few frames
+##   --test            run the integration test (tests/integration_test.gd)
+## In game (debug builds): F1 god mode, F2 kill all enemies, F3 next room, F4 boss room, F5 FPS.
 
 var enabled: bool = OS.is_debug_build()
+var args: Dictionary = {}
+var show_fps: bool = false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	args = _parse_user_args()
 	if not enabled:
+		args.clear()
 		return
-	var args: Dictionary = _parse_user_args()
 	if args.has("capture"):
 		var delay: int = int(args.get("capture-delay", "30"))
 		_capture_after(str(args["capture"]), delay)
+
+
+func has_arg(arg_name: String) -> bool:
+	return args.has(arg_name)
 
 
 func _parse_user_args() -> Dictionary:
@@ -29,6 +42,13 @@ func _capture_after(path: String, frames: int) -> void:
 	for i: int in frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		print("[Debug] camera pos=%s rot=%s fov=%.1f" % [cam.global_position, cam.global_rotation_degrees, cam.fov])
+		for c: Node in cam.get_children():
+			for v: Node in c.get_children():
+				if v is Node3D:
+					print("[Debug]   %s/%s visible=%s pos=%s" % [c.name, v.name, (v as Node3D).is_visible_in_tree(), (v as Node3D).position])
 	var img: Image = get_viewport().get_texture().get_image()
 	var err: Error = img.save_png(path)
 	print("[Debug] capture saved: %s (err=%d)" % [path, err])

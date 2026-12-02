@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shotgun"
+display_name = "WEAPON_SHOTGUN"
+fire_mode = 0
+damage = 13.0
+pellets = 9
+fire_rate = 1.4
+max_range = 60.0
+falloff_start = 10.0
+falloff_min = 0.3
+magazine_size = 6
+reserve_ammo = 36
+reload_time = 1.9
+spread_hip = 5.5
+spread_aim = 4.0
+spread_move_add = 0.8
+spread_per_shot = 0.0
+spread_max_bloom = 0.0
+spread_recovery = 10.0
+recoil_pitch = 4.5
+recoil_yaw = 1.0
+recoil_recovery = 6.0
+kick_back = 0.14
+shake = 0.18
+aim_zoom = 1.15
+aim_time = 0.15
+body_size = Vector3(0.08, 0.12, 0.7)
+body_color = Color(0.35, 0.22, 0.15, 1)
+accent_color = Color(0.9, 0.3, 0.15, 1)
+view_offset = Vector3(0.2, -0.21, -0.42)
+tracer_color = Color(1, 0.6, 0.3, 1)
+sound = &"shot_shotgun"
+draw_time = 0.45

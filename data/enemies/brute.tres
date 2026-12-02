@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_brute.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"brute"
+display_name = "BOSS_BRUTE"
+behavior = 2
+controller = ExtResource("2")
+max_health = 2400.0
+move_speed = 3.8
+scale_factor = 2.0
+preferred_distance = 8.0
+attack_range = 40.0
+damage = 10.0
+pellets = 7
+projectile_speed = 24.0
+burst_count = 3
+burst_interval = 0.4
+attack_cooldown = 1.4
+windup_time = 0.8
+spread_deg = 50.0
+charge_speed = 21.0
+charge_duration = 1.8
+charge_range = 30.0
+melee_damage = 30.0
+loot_chance = 0.0
+body_color = Color(0.18, 0.18, 0.22, 1)
+accent_color = Color(1, 0.2, 0.05, 1)

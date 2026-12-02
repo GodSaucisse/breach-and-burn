@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"charger"
+display_name = "ENEMY_CHARGER"
+behavior = 1
+max_health = 150.0
+move_speed = 5.5
+scale_factor = 1.15
+preferred_distance = 2.0
+attack_range = 7.0
+damage = 6.0
+pellets = 6
+projectile_speed = 28.0
+burst_count = 1
+attack_cooldown = 1.4
+windup_time = 0.55
+spread_deg = 9.0
+charge_speed = 17.0
+charge_duration = 1.0
+charge_range = 16.0
+melee_damage = 25.0
+loot_chance = 0.5
+body_color = Color(0.32, 0.1, 0.12, 1)
+accent_color = Color(1, 0.5, 0.05, 1)
