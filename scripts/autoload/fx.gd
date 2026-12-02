@@ -5,6 +5,16 @@ const NUMBER_POOL: int = 48
 const TRACER_POOL: int = 32
 const IMPACT_POOL: int = 24
 const PROJECTILE_POOL: int = 96
+const HOLE_POOL: int = 64
+const CASING_POOL: int = 12
+const HOLE_LIFE: float = 10.0
+## Impact look per surface: [particle color, count, speed, gravity, emissive].
+const SURFACES: Dictionary = {
+	&"concrete": [Color(0.78, 0.75, 0.68), 10, 4.0, 12.0, false],
+	&"wood": [Color(0.62, 0.42, 0.22), 9, 4.5, 14.0, false],
+	&"dirt": [Color(0.55, 0.45, 0.3), 12, 3.0, 9.0, false],
+	&"metal": [Color(2.6, 1.8, 0.7), 12, 7.5, 20.0, true],
+}
 
 var _numbers: Array[Label3D] = []
 var _tracers: Array[MeshInstance3D] = []
@@ -15,6 +25,11 @@ var _i_num: int = 0
 var _i_tracer: int = 0
 var _i_impact: int = 0
 var _i_proj: int = 0
+var _holes: Array[MeshInstance3D] = []
+var _hole_life: Array[float] = []
+var _i_hole: int = 0
+var _casings: Array[CPUParticles3D] = []
+var _i_casing: int = 0
 
 
 func _ready() -> void:
@@ -73,6 +88,8 @@ func _ready() -> void:
 		p.local_coords = false
 		add_child(p)
 		_impacts.append(p)
+	_build_holes()
+	_build_casings()
 	for i: int in PROJECTILE_POOL:
 		var pr: EnemyProjectile = EnemyProjectile.new()
 		add_child(pr)
@@ -87,6 +104,13 @@ func _process(delta: float) -> void:
 			m.albedo_color.a = clampf(_tracer_life[i] / 0.06, 0.0, 1.0)
 			if _tracer_life[i] <= 0.0:
 				_tracers[i].visible = false
+	for i: int in _holes.size():
+		if _hole_life[i] > 0.0:
+			_hole_life[i] -= delta
+			if _hole_life[i] < 1.0:
+				_holes[i].transparency = 1.0 - clampf(_hole_life[i], 0.0, 1.0)
+			if _hole_life[i] <= 0.0:
+				_holes[i].visible = false
 
 
 ## Hides every active effect (called when a level starts).
@@ -97,6 +121,9 @@ func clear_all() -> void:
 		t.visible = false
 	for p: EnemyProjectile in _projectiles:
 		p.deactivate()
+	for i: int in _holes.size():
+		_holes[i].visible = false
+		_hole_life[i] = 0.0
 
 
 ## `color` with alpha 0 = default (white, yellow for crits).
@@ -219,3 +246,128 @@ func spawn_marker(pos: Vector3, duration: float, on_done: Callable) -> void:
 		# The room that asked for the spawn may be gone (sector change, restart).
 		if on_done.is_valid():
 			on_done.call())
+
+
+# --- Surfaces, bullet holes, shell casings ------------------------------------------------
+
+## Surface type of a world collider: "surface" meta on the body (or a parent), concrete by default.
+func surface_of(collider: Object) -> StringName:
+	var n: Node = collider as Node
+	while n != null:
+		if n.has_meta(&"surface"):
+			return StringName(str(n.get_meta(&"surface")))
+		n = n.get_parent()
+		if n is Level:
+			break
+	return &"concrete"
+
+
+## Bullet hitting the world: particles + bullet hole + sound depending on the surface.
+func impact_surface(pos: Vector3, normal: Vector3, collider: Object) -> void:
+	var surface: StringName = surface_of(collider)
+	var look: Array = SURFACES.get(surface, SURFACES[&"concrete"])
+	var p: CPUParticles3D = _impacts[_i_impact]
+	impact(pos, normal, look[0])
+	p.amount = int(look[1])
+	p.initial_velocity_min = float(look[2]) * 0.5
+	p.initial_velocity_max = float(look[2])
+	p.gravity = Vector3(0, -float(look[3]), 0)
+	p.restart()
+	_bullet_hole(pos, normal, surface)
+	if surface == &"metal":
+		AudioManager.play_3d(&"impact_metal", pos, -12.0, 0.2)
+
+
+func _build_holes() -> void:
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(0.09, 0.09)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _hole_texture()
+	mat.albedo_color = Color(1, 1, 1, 0.9)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.material = mat
+	for i: int in HOLE_POOL:
+		var m: MeshInstance3D = MeshInstance3D.new()
+		m.mesh = qm
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_holes.append(m)
+		_hole_life.append(0.0)
+
+
+## Small dark round mark with a soft edge, generated once.
+func _hole_texture() -> ImageTexture:
+	var size: int = 32
+	var img: Image = Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c: float = (size - 1) * 0.5
+	for y: int in size:
+		for x: int in size:
+			var d: float = Vector2(x - c, y - c).length() / c
+			var a: float = clampf(1.0 - smoothstep(0.35, 1.0, d), 0.0, 1.0)
+			var core: float = 0.05 if d < 0.35 else 0.18
+			img.set_pixel(x, y, Color(core, core, core, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _bullet_hole(pos: Vector3, normal: Vector3, surface: StringName) -> void:
+	if normal.length() < 0.1:
+		return
+	var m: MeshInstance3D = _holes[_i_hole]
+	_hole_life[_i_hole] = HOLE_LIFE
+	_i_hole = (_i_hole + 1) % _holes.size()
+	var up: Vector3 = Vector3.UP if absf(normal.y) < 0.99 else Vector3.RIGHT
+	# Quad faces +Z: look from the surface outward.
+	m.global_transform = Transform3D(Basis.looking_at(-normal, up), pos + normal * 0.01)
+	m.rotate_object_local(Vector3.FORWARD, randf() * TAU)
+	var s: float = randf_range(0.8, 1.25) * (1.3 if surface == &"metal" else 1.0)
+	m.scale = Vector3(s, s, s)
+	m.transparency = 0.0
+	m.visible = true
+
+
+func _build_casings() -> void:
+	for i: int in CASING_POOL:
+		var p: CPUParticles3D = CPUParticles3D.new()
+		p.emitting = false
+		p.one_shot = true
+		p.amount = 1
+		p.lifetime = 0.9
+		p.explosiveness = 1.0
+		p.spread = 12.0
+		p.gravity = Vector3(0, -14, 0)
+		p.angular_velocity_min = 400.0
+		p.angular_velocity_max = 900.0
+		p.local_coords = false
+		var cm: CylinderMesh = CylinderMesh.new()
+		cm.top_radius = 0.006
+		cm.bottom_radius = 0.006
+		cm.height = 0.022
+		cm.radial_segments = 6
+		cm.rings = 0
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.metallic = 0.7
+		mat.roughness = 0.35
+		cm.material = mat
+		p.mesh = cm
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		_casings.append(p)
+
+
+## Ejects one shell casing at `pos` toward `dir` (world space). `shell` = shotgun shell.
+func casing(pos: Vector3, dir: Vector3, size: float = 1.0, shell: bool = false) -> void:
+	var p: CPUParticles3D = _casings[_i_casing]
+	_i_casing = (_i_casing + 1) % _casings.size()
+	p.global_position = pos
+	var up: Vector3 = Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT
+	p.global_basis = Basis.looking_at(-dir, up)
+	p.direction = Vector3(0, 0, 1)
+	p.initial_velocity_min = 2.2
+	p.initial_velocity_max = 3.2
+	p.scale_amount_min = size * (1.6 if shell else 1.0)
+	p.scale_amount_max = p.scale_amount_min
+	p.color = Color(0.8, 0.15, 0.1) if shell else Color(0.95, 0.72, 0.3)
+	p.restart()

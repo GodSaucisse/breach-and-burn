@@ -153,6 +153,18 @@ func _ready() -> void:
 	_subtitle.offset_top = -230
 	_subtitle.offset_bottom = -180
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Dark box behind subtitles for readability.
+	var sub_bg: StyleBoxFlat = StyleBoxFlat.new()
+	sub_bg.bg_color = Color(0, 0, 0, 0.55)
+	sub_bg.set_corner_radius_all(6)
+	sub_bg.content_margin_left = 14
+	sub_bg.content_margin_right = 14
+	sub_bg.content_margin_top = 4
+	sub_bg.content_margin_bottom = 4
+	_subtitle.add_theme_stylebox_override("normal", sub_bg)
+	_subtitle.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_apply_subtitle_size()
+	Settings.graphics_changed.connect(_apply_subtitle_size)
 	_subtitle.modulate = Color(0.75, 1.0, 0.8, 0.0)
 	root.add_child(_subtitle)
 
@@ -214,7 +226,7 @@ func _ready() -> void:
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(flash)
 	EventBus.flashbang.connect(func(intensity: float) -> void:
-		flash.color.a = intensity
+		flash.color.a = intensity * Settings.flash_intensity
 		AudioManager.play(&"windup", 4.0, 0.0)
 		var tw: Tween = create_tween()
 		tw.tween_interval(0.4 * intensity)
@@ -420,7 +432,15 @@ func show_banner(text: String) -> void:
 	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.5)
 
 
+func _apply_subtitle_size() -> void:
+	var fs: int = [20, 25, 32][clampi(Settings.subtitle_size, 0, 2)]
+	_subtitle.add_theme_font_size_override("font_size", fs)
+	_subtitle.add_theme_constant_override("outline_size", maxi(4, fs / 6))
+
+
 func show_subtitle(speaker_key: String, text_key: String) -> void:
+	if not Settings.subtitles:
+		return
 	# A line is still being read: queue this one (keep the queue short).
 	if _subtitle_time > 0.8:
 		if _subtitle_queue.size() < 3:

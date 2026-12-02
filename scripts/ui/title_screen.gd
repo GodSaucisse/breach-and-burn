@@ -30,6 +30,7 @@ func _ready() -> void:
 	_bg = Control.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.draw.connect(_draw_bg)
+	_debug_options.call_deferred()
 	add_child(_bg)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -132,3 +133,13 @@ func _on_options() -> void:
 	var o: OptionsMenu = OptionsMenu.new()
 	add_child(o)
 	o.closed.connect(func() -> void: _play_button.grab_focus())
+
+
+## Screenshot helper: --options=<tab index> opens the options on that tab.
+func _debug_options() -> void:
+	if not Debug.args.has("options"):
+		return
+	_on_options()
+	for c: Node in get_children():
+		if c is OptionsMenu:
+			(c as OptionsMenu)._tabs.current_tab = int(Debug.args["options"])

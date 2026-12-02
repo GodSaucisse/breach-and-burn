@@ -36,6 +36,7 @@ func _ready() -> void:
 	_build_controls_tab()
 	_build_audio_tab()
 	_build_graphics_tab()
+	_build_access_tab()
 	_build_bindings_tab()
 	var back: Button = UiStyle.button(tr("OPT_BACK"))
 	back.pressed.connect(close)
@@ -139,6 +140,31 @@ func _build_graphics_tab() -> void:
 	_slider(p, "OPT_RENDER_SCALE", 0.5, 1.0, 0.05, Settings.render_scale, "%.2f", func(x: float) -> void:
 		Settings.render_scale = x
 		Settings.apply_display())
+	var fps: Array = []
+	for f: int in Settings.FPS_CHOICES:
+		fps.append(tr("OPT_UNLIMITED") if f == 0 else str(f))
+	_option(p, "OPT_MAX_FPS", fps, maxi(0, Settings.FPS_CHOICES.find(Settings.max_fps)), func(i: int) -> void:
+		Settings.max_fps = Settings.FPS_CHOICES[i]
+		Settings.apply_display())
+	_check(p, "OPT_VSYNC", Settings.vsync, func(b: bool) -> void:
+		Settings.vsync = b
+		Settings.apply_display())
+	_slider(p, "OPT_BRIGHTNESS", 0.6, 1.4, 0.05, Settings.brightness, "%.2f", func(x: float) -> void:
+		Settings.brightness = x
+		Settings.apply_filter())
+
+
+func _build_access_tab() -> void:
+	var p: VBoxContainer = _page(tr("OPT_TAB_ACCESS"))
+	_option(p, "OPT_COLORBLIND", [tr("OPT_CB_OFF"), tr("OPT_CB_PROTAN"), tr("OPT_CB_DEUTAN"), tr("OPT_CB_TRITAN")], Settings.colorblind, func(i: int) -> void:
+		Settings.colorblind = i
+		Settings.apply_filter())
+	_check(p, "OPT_SUBTITLES", Settings.subtitles, func(b: bool) -> void: Settings.subtitles = b)
+	_option(p, "OPT_SUBTITLE_SIZE", [tr("OPT_SMALL"), tr("OPT_MEDIUM"), tr("OPT_LARGE")], Settings.subtitle_size, func(i: int) -> void:
+		Settings.subtitle_size = i
+		Settings.graphics_changed.emit())
+	_slider(p, "OPT_SHAKE", 0.0, 1.0, 0.05, Settings.screen_shake, "%.2f", func(x: float) -> void: Settings.screen_shake = x)
+	_slider(p, "OPT_FLASH", 0.2, 1.0, 0.05, Settings.flash_intensity, "%.2f", func(x: float) -> void: Settings.flash_intensity = x)
 
 
 func _build_bindings_tab() -> void:

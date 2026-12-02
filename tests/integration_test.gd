@@ -266,6 +266,23 @@ func _run() -> void:
 	SaveManager.max_alert = saved_max
 	await _wait(0.5)
 
+	# --- Phase 7: polish & accessibility ----------------------------------------------
+	var floor_hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, player.global_position + Vector3.DOWN * 3.0, Layers.WORLD))
+	_check(not floor_hit.is_empty() and Fx.surface_of(floor_hit["collider"]) == &"concrete", "floor has a surface type (concrete in the city)")
+	Fx.impact_surface(floor_hit.get("position", Vector3.ZERO), Vector3.UP, floor_hit.get("collider"))
+	_check(Fx._holes.any(func(h: MeshInstance3D) -> bool: return h.visible), "bullet hole left on the wall / floor")
+	Settings.colorblind = 2
+	Settings.apply_filter()
+	_check(Settings._filter_layer != null and Settings._filter_layer.visible, "colour-blind filter turns on")
+	Settings.colorblind = 0
+	Settings.apply_filter()
+	_check(not Settings._filter_layer.visible, "colour-blind filter turns off")
+	Settings.screen_shake = 0.0
+	player._trauma = 0.0
+	player.add_trauma(0.8)
+	_check(is_zero_approx(player._trauma), "screen shake option 0 removes camera shake")
+	Settings.screen_shake = 1.0
+
 	# --- Boss -> implant -> end screen ---------------------------------------------------
 	var boss_room: Room = level.rooms[n - 1]
 	for i: int in range(1, n - 1):

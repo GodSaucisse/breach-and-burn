@@ -37,6 +37,23 @@ var quality: int = 2
 var display_mode: int = 0
 var resolution_index: int = 0
 var render_scale: float = 1.0
+var vsync: bool = true
+## 0 = unlimited, otherwise frames per second.
+var max_fps: int = 0
+const FPS_CHOICES: Array[int] = [0, 30, 60, 120, 144]
+var brightness: float = 1.0
+# Accessibility
+var subtitles: bool = true
+## 0 = small, 1 = medium, 2 = large
+var subtitle_size: int = 1
+## Multiplies camera shake (0 = none).
+var screen_shake: float = 1.0
+## Multiplies the flashbang white-out (0.2 minimum so it stays readable as an event).
+var flash_intensity: float = 1.0
+## 0 = off, 1 = protanopia, 2 = deuteranopia, 3 = tritanopia
+var colorblind: int = 0
+var _filter_layer: CanvasLayer
+var _filter_mat: ShaderMaterial
 
 ## True when the last input came from a gamepad (switches button prompts and aim assist).
 var using_gamepad: bool = false
@@ -45,6 +62,15 @@ var using_gamepad: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	# Debug overrides for performance checks: --quality=0..2 --scale=0.5..1
+	if OS.is_debug_build():
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--quality="):
+				quality = int(arg.get_slice("=", 1))
+			elif arg.begins_with("--scale="):
+				render_scale = float(arg.get_slice("=", 1))
+			elif arg.begins_with("--colorblind="):
+				colorblind = int(arg.get_slice("=", 1))
 	apply_all()
 
 
@@ -60,9 +86,10 @@ func _input(event: InputEvent) -> void:
 func load_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	if cfg.load(PATH) != OK:
-		# First launch: integrated GPUs (laptops) start in medium quality to keep 60 FPS.
-		if DisplayServer.get_name() != "headless" and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		# First launch: integrated GPUs (laptops) start in medium quality at 80% resolution (FSR) to keep 60 FPS.
+		if DisplayServer.get_name() != "headless" and is_low_power_gpu():
 			quality = 1
+			render_scale = 0.8
 		return
 	mouse_sensitivity = float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity))
 	gamepad_sensitivity = float(cfg.get_value("controls", "gamepad_sensitivity", gamepad_sensitivity))
@@ -73,6 +100,14 @@ func load_settings() -> void:
 	display_mode = int(cfg.get_value("video", "display_mode", display_mode))
 	resolution_index = int(cfg.get_value("video", "resolution_index", resolution_index))
 	render_scale = float(cfg.get_value("video", "render_scale", render_scale))
+	vsync = bool(cfg.get_value("video", "vsync", vsync))
+	max_fps = int(cfg.get_value("video", "max_fps", max_fps))
+	brightness = float(cfg.get_value("video", "brightness", brightness))
+	subtitles = bool(cfg.get_value("access", "subtitles", subtitles))
+	subtitle_size = int(cfg.get_value("access", "subtitle_size", subtitle_size))
+	screen_shake = float(cfg.get_value("access", "screen_shake", screen_shake))
+	flash_intensity = float(cfg.get_value("access", "flash_intensity", flash_intensity))
+	colorblind = int(cfg.get_value("access", "colorblind", colorblind))
 	for bus: String in AUDIO_BUSES:
 		volumes[bus] = float(cfg.get_value("audio", bus, volumes[bus]))
 	var bindings: Dictionary = cfg.get_value("bindings", "actions", {})
@@ -87,6 +122,18 @@ func load_settings() -> void:
 				InputMap.action_add_event(a, ev)
 
 
+## Integrated / laptop GPU. The adapter type alone is unreliable (D3D12 reports Intel Iris as discrete),
+## so the adapter name is checked too.
+func is_low_power_gpu() -> bool:
+	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		return true
+	var name: String = RenderingServer.get_video_adapter_name().to_lower()
+	for k: String in ["iris", "uhd graphics", "hd graphics", "radeon(tm) graphics", "radeon graphics", "vega"]:
+		if name.contains(k):
+			return true
+	return false
+
+
 func save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
@@ -98,6 +145,14 @@ func save_settings() -> void:
 	cfg.set_value("video", "display_mode", display_mode)
 	cfg.set_value("video", "resolution_index", resolution_index)
 	cfg.set_value("video", "render_scale", render_scale)
+	cfg.set_value("video", "vsync", vsync)
+	cfg.set_value("video", "max_fps", max_fps)
+	cfg.set_value("video", "brightness", brightness)
+	cfg.set_value("access", "subtitles", subtitles)
+	cfg.set_value("access", "subtitle_size", subtitle_size)
+	cfg.set_value("access", "screen_shake", screen_shake)
+	cfg.set_value("access", "flash_intensity", flash_intensity)
+	cfg.set_value("access", "colorblind", colorblind)
 	for bus: String in AUDIO_BUSES:
 		cfg.set_value("audio", bus, volumes[bus])
 	var bindings: Dictionary = {}
@@ -117,6 +172,7 @@ func save_settings() -> void:
 func apply_all() -> void:
 	apply_audio()
 	apply_display()
+	apply_filter()
 	graphics_changed.emit()
 
 
@@ -144,9 +200,34 @@ func apply_display() -> void:
 			size = Vector2i(mini(size.x, screen.x), mini(size.y, screen.y))
 			DisplayServer.window_set_size(size)
 			DisplayServer.window_set_position((screen - size) / 2)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = max_fps
 	var vp: Viewport = get_viewport()
 	vp.scaling_3d_scale = clampf(render_scale, 0.5, 1.0)
+	# FSR upscaling keeps the picture sharp when rendering below native resolution.
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if render_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.fsr_sharpness = 0.4
 	vp.msaa_3d = Viewport.MSAA_2X if quality >= 2 else Viewport.MSAA_DISABLED
+
+
+## Brightness + colour-blind filter: a full-screen pass on top of everything, only when needed.
+func apply_filter() -> void:
+	var needed: bool = colorblind > 0 or not is_equal_approx(brightness, 1.0)
+	if needed and _filter_layer == null:
+		_filter_layer = CanvasLayer.new()
+		_filter_layer.layer = 120
+		add_child(_filter_layer)
+		var rect: ColorRect = ColorRect.new()
+		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_filter_mat = ShaderMaterial.new()
+		_filter_mat.shader = load("res://assets/shaders/screen_filter.gdshader") as Shader
+		rect.material = _filter_mat
+		_filter_layer.add_child(rect)
+	if _filter_layer != null:
+		_filter_layer.visible = needed
+		_filter_mat.set_shader_parameter("mode", colorblind)
+		_filter_mat.set_shader_parameter("brightness", brightness)
 
 
 ## Applies the graphics quality to an environment and a sun light (called by the game scene).

@@ -81,6 +81,8 @@ func _ready() -> void:
 		_announce_sector()
 	if Debug.args.has("show"):
 		get_tree().create_timer(0.8).timeout.connect(_debug_show.bind(str(Debug.args["show"])))
+	if Debug.has_arg("fire"):
+		get_tree().create_timer(1.0).timeout.connect(func() -> void: Input.action_press(&"fire"))
 	if Debug.has_arg("use-ability"):
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			player.ability_cooldown_left = 0.0

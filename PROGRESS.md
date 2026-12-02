@@ -4,8 +4,22 @@
 
 ## Phase en cours
 
-**Phase 6 — Opérateurs et contenu** : terminée, **en attente de validation** par l'utilisateur. Prochaine : phase 7 (finition).
+**Phase 7 — Finition** : terminée, **en attente de validation** par l'utilisateur. Prochaine : phase 8 (publication).
+Phase 6 validée par l'utilisateur.
 Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
+
+## Phase 7 — Ce qui est fait
+
+- **Performances** : la détection des GPU intégrés ne marchait pas (le pilote D3D12 déclare l'Intel Iris Plus comme « dédié ») → le jeu démarrait en qualité élevée (~30-40 FPS). Détection par le nom de la puce (`Settings.is_low_power_gpu`). Au premier lancement sur GPU intégré : qualité moyenne + **rendu 80 % avec upscaling FSR** → **60 FPS mesurés dans les 4 secteurs** sur la machine de l'utilisateur. FSR s'active dès que l'échelle de rendu est < 100 %.
+- **Graphismes** : VSync, limite d'images par seconde (illimité, 30, 60, 120, 144), luminosité.
+- **Accessibilité** (nouvel onglet) : **mode daltonien** (protanopie, deutéranopie, tritanopie : filtre plein écran de « daltonisation » `assets/shaders/screen_filter.gdshader`, actif seulement si besoin), sous-titres activables, taille des sous-titres (3 tailles) sur un fond sombre lisible, intensité des tremblements de l'écran, intensité des flashs.
+- **Sensations** : **douilles** éjectées (cartouches rouges pour le fusil à pompe), **impacts selon la surface** (béton, bois, terre, métal avec étincelles et son), **traces de balles** qui s'effacent après 10 s (pool de 64), **bruits de pas** selon la surface (plus discrets accroupi), **l'arme se replie contre les murs** (ne les traverse plus).
+- Surfaces : méta `surface` sur les corps physiques (`Level._box`, `CityDresser.surface_for`) ; sols et murs en métal dans le complexe Helix.
+- **Équilibrage** : fusil de précision 125 dégâts et cadence 1,0 (tue un soldat d'un tir au corps), fusil à pompe 14 × 9, carabine 32.
+- **Secteur Helix** moins surexposé (soleil, ambiance et sol plus sombres) : il était presque blanc en qualité moyenne.
+- **QG** : les opérateurs de l'alignement du Recruteur sont de vrais modèles 3D aux couleurs de l'opérateur (silhouette sombre s'il est verrouillé, lumière sur l'opérateur choisi), Bulldozer plus grand, Flicker plus petit.
+- **Tests** : surface du sol, trace de balle, filtre daltonien, option de tremblement.
+- **Debug** (builds debug) : `--quality=0..2`, `--scale=0.5..1`, `--colorblind=N`, `--fire` (tir continu), `--options=<onglet>` (titre), `--look=<poste>` (QG).
 
 ## Phase 6 — Ce qui est fait
 
@@ -143,15 +157,11 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Problèmes connus / à faire plus tard
 
-- Pas encore de douilles ni d'impacts selon la surface, ni de bruits de pas (à faire en phase 7 « finition »).
-- Pas de couverture/flanc tactique pour l'IA (prévu avec l'armée régulière, phase 5).
-- Les modèles des armes du joueur peuvent traverser les murs de près (pas de rendu séparé du view model).
 - Avertissement Godot « ObjectDB instances leaked » à la fermeture en mode test (sans conséquence).
 - Les ennemis ne visent jamais la tourelle de Sprocket ni la station de Patch (choix de simplicité).
-- Pas de modèle 3D pour les opérateurs au QG (capsules colorées) : à faire en phase 7.
 - `python` n'est pas installé sur la machine : pour les scripts d'édition, utiliser le Python fourni avec Blender (`C:\Jeux\tools\blender\blender-5.3.0-windows-x64\5.*\python\bin\python.exe`).
 - Générer un seul groupe de modèles : `blender --background --python tools/blender/city_kit.py -- --only-weapons` (l'export Blender n'est pas déterministe : annuler les `.glb` modifiés sans raison).
 
 ## Prochaine étape
 
-Phase 7 — Finition : équilibrage, performances, réglages graphiques, accessibilité (sous-titres, daltonisme), douilles / impacts / pas, effets visuels (après validation de la phase 6).
+Phase 8 — Publication : tag `v0.1.0` (le workflow GitHub Actions existe déjà), README avec description, captures et instructions d'installation, avertissement macOS non signé (après validation de la phase 7).

@@ -47,6 +47,13 @@ func _ready() -> void:
 	pause.restart_requested.connect(func() -> void: get_tree().reload_current_scene())
 	AudioManager.play_music(&"explore")
 	SaveManager.changed.connect(_refresh_helix)
+	if Debug.args.has("look"):
+		# Screenshot helper: stand in front of a station, facing it.
+		var target: Node3D = _npc_nodes.get(str(Debug.args["look"])) as Node3D
+		if target != null:
+			var to: Vector3 = target.global_position + Vector3(6.5, 0, 1.6)
+			player.global_position = Vector3(to.x, 0.1, to.z)
+			player.rotation.y = PI * 0.5
 	if Debug.args.has("panel"):
 		get_tree().create_timer(0.5).timeout.connect(func() -> void: open_panel(str(Debug.args["panel"])))
 
@@ -244,15 +251,29 @@ func _station_props(id: String, root: Node3D, accent: Color) -> void:
 			var j: int = 0
 			for r: Resource in Database.operators():
 				var op: OperatorData = r as OperatorData
-				var m: MeshInstance3D = MeshInstance3D.new()
-				var cm: CapsuleMesh = CapsuleMesh.new()
-				cm.radius = 0.35
-				cm.height = 1.8
-				m.mesh = cm
+				# Operator line-up: soldier model in the operator's colors, dark silhouette while locked.
 				var unlocked: bool = SaveManager.is_unlocked(op.id, op.unlock_cost)
-				m.material_override = Util.material(op.color if unlocked else Color(0.15, 0.15, 0.15))
-				m.position = Vector3(1.0 + j * 1.1, 0.9, 1.6)
-				root.add_child(m)
+				var ps: PackedScene = load(SOLDIER) as PackedScene
+				var holder: Node3D = Node3D.new()
+				holder.position = Vector3(1.0 + j * 1.1, 0.0, 1.6)
+				holder.rotation.y = PI
+				var size: float = {&"bulldozer": 1.15, &"flicker": 0.93}.get(op.id, 1.0)
+				holder.scale = Vector3.ONE * size
+				root.add_child(holder)
+				if ps != null:
+					var model: Node3D = ps.instantiate() as Node3D
+					holder.add_child(model)
+					if unlocked:
+						_recolor(model, op.color.darkened(0.25), op.color.lightened(0.2))
+					else:
+						_recolor(model, Color(0.1, 0.1, 0.11), Color(0.2, 0.2, 0.22))
+				if SaveManager.selected_operator == op.id:
+					var spot: OmniLight3D = OmniLight3D.new()
+					spot.light_color = op.color
+					spot.light_energy = 1.6
+					spot.omni_range = 2.2
+					spot.position = Vector3(0, 2.3, -0.4)
+					holder.add_child(spot)
 				j += 1
 
 

@@ -9,6 +9,8 @@ const VIEW_SCALE: float = 0.7
 const RICOCHET_DAMAGE: float = 0.7
 const PIERCE_DAMAGE: float = 0.8
 
+const TUCK_DISTANCE: float = 0.95
+var _tuck: float = 0.0
 var player: Player
 var slots: Array[WeaponInstance] = []
 var current: int = 0
@@ -288,6 +290,7 @@ func _fire(slot: WeaponInstance) -> void:
 	_bloom = minf(_bloom + d.spread_per_shot, d.spread_max_bloom)
 	_kick = d.kick_back
 	_flash_time = 0.05
+	_eject_casing(d)
 
 
 ## One ray with pierce and ricochet. Fills `hits` {Enemy: {damage, crit, pos}}.
@@ -335,7 +338,7 @@ func _trace(origin: Vector3, dir: Vector3, max_range: float, damage: float, crit
 			damage *= PIERCE_DAMAGE
 			from = pos
 		else:
-			Fx.impact(pos, normal, Color(0.95, 0.85, 0.65))
+			Fx.impact_surface(pos, normal, col)
 			Fx.tracer(tracer_start, pos, d.tracer_color)
 			if bounces_left <= 0 or range_left < 1.0:
 				return
@@ -416,6 +419,18 @@ func _explode(pos: Vector3, radius: float, damage: float) -> void:
 
 # --- View model ------------------------------------------------------------------------
 
+## Shell casing thrown to the right of the weapon (not for launchers / scoped view).
+func _eject_casing(d: WeaponData) -> void:
+	if _view == null or is_scoped():
+		return
+	var b: Basis = player.camera.global_basis
+	var pos: Vector3 = _view.global_position + b.x * 0.04 + b.y * 0.06 - b.z * 0.12
+	var dir: Vector3 = (b.x * 1.0 + b.y * 0.7 + b.z * 0.2).normalized()
+	var shell: bool = d.pellets > 1
+	var size: float = 1.6 if d.id == &"sniper" else 1.0
+	Fx.casing(pos, dir, size, shell)
+
+
 func _build_view_model(d: WeaponData) -> void:
 	if _flash_mesh.get_parent() != null:
 		_flash_mesh.get_parent().remove_child(_flash_mesh)
@@ -465,6 +480,16 @@ func _animate(delta: float, d: WeaponData) -> void:
 		var k: float = _draw_left / maxf(0.01, d.draw_time)
 		pos.y -= 0.25 * k
 		rot.x -= 0.7 * k
+	# Wall tuck: pull the weapon back and down when standing against a wall, so it never clips through.
+	var cam: Camera3D = player.camera
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position - cam.global_basis.z * TUCK_DISTANCE, Layers.WORLD)
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	var tuck_target: float = 0.0
+	if not wall.is_empty():
+		tuck_target = 1.0 - cam.global_position.distance_to(wall["position"]) / TUCK_DISTANCE
+	_tuck = lerpf(_tuck, tuck_target, 1.0 - exp(-16.0 * delta))
+	pos += Vector3(0.03, -0.1, 0.32) * _tuck
+	rot += Vector3(0.35, 0.5, 0.2) * _tuck
 	_view.position = pos
 	_view.rotation = rot
 	_view.visible = not is_scoped()

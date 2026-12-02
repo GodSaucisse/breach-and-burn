@@ -93,6 +93,19 @@ static func dress_wall(parent: Node3D, a: Vector3, b: Vector3, normal: Vector3, 
 
 ## Replaces the look of a cover box by kit props scaled to fit it exactly.
 ## Returns true when the box mesh should be hidden.
+## Impact / footstep surface from a model name.
+static func surface_for(model: String) -> StringName:
+	for k: String in ["crate", "pallet", "wood", "ammo"]:
+		if model.contains(k):
+			return &"wood"
+	if model.contains("sandbag"):
+		return &"dirt"
+	for k: String in ["helix", "container", "car", "truck", "drum", "barrel", "vehicle", "trap"]:
+		if model.contains(k):
+			return &"metal"
+	return &"concrete"
+
+
 static func dress_cover(body: StaticBody3D, size: Vector3, rng: RandomNumberGenerator) -> bool:
 	var t: Dictionary = _t()
 	var long_x: bool = size.x >= size.z
@@ -102,11 +115,13 @@ static func dress_cover(body: StaticBody3D, size: Vector3, rng: RandomNumberGene
 		var lows: Array = t["low"]
 		var pick: Array = lows[rng.randi() % lows.size()]
 		_tile(body, pick[0], pick[1], length, depth, size.y, long_x)
+		body.set_meta(&"surface", surface_for(pick[0]))
 		return true
 	if size.y <= 2.6 and size.x * size.z <= 20.0:
 		if length >= 3.5 and depth >= 1.5 and size.y <= 2.0:
 			var v: Node3D = instance(t["vehicle"])
 			if v != null:
+				body.set_meta(&"surface", &"metal")
 				body.add_child(v)
 				var s: Vector3 = Vector3(depth / 1.8, size.y / 1.5, length / 4.0)
 				v.basis = Basis(Vector3.UP, PI * 0.5 if long_x else 0.0) * Basis.from_scale(s)
@@ -114,6 +129,7 @@ static func dress_cover(body: StaticBody3D, size: Vector3, rng: RandomNumberGene
 				return true
 		var block: Node3D = instance(t["block"])
 		if block != null:
+			body.set_meta(&"surface", surface_for(str(t["block"])))
 			body.add_child(block)
 			block.scale = Vector3(size.x / 2.0, size.y / 2.0, size.z / 2.0)
 			block.position = Vector3(0, -size.y * 0.5, 0)

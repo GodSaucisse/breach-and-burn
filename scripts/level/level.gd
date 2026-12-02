@@ -78,7 +78,7 @@ func _build_room(room: Room, has_exit: bool) -> void:
 	var wall_mat: Material = Util.stylized(rd.wall_color, 2)
 	var floor_pattern: int = [3, 4, 4, 5][_rng.randi() % 4]
 	# Floor
-	_box(Vector3(0, -0.5, oz - d * 0.5), Vector3(w + WALL * 2.0, 1.0, d + WALL * 2.0), Util.stylized(rd.floor_color, floor_pattern))
+	_box(Vector3(0, -0.5, oz - d * 0.5), Vector3(w + WALL * 2.0, 1.0, d + WALL * 2.0), Util.stylized(rd.floor_color, floor_pattern), floor_surface())
 	# Side walls
 	_box(Vector3(-w * 0.5 - WALL * 0.5, h * 0.5, oz - d * 0.5), Vector3(WALL, h, d + WALL * 2.0), wall_mat)
 	_box(Vector3(w * 0.5 + WALL * 0.5, h * 0.5, oz - d * 0.5), Vector3(WALL, h, d + WALL * 2.0), wall_mat)
@@ -180,7 +180,7 @@ func _build_corridor(start_z: float, floor_color: Color, wall_color: Color) -> v
 	var mid_z: float = start_z - CORRIDOR_LENGTH * 0.5
 	var wall_mat: Material = Util.stylized(wall_color.darkened(0.15), 1)
 	var cw: float = DOOR_WIDTH
-	_box(Vector3(0, -0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), Util.stylized(floor_color.darkened(0.2), 3))
+	_box(Vector3(0, -0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), Util.stylized(floor_color.darkened(0.2), 3), floor_surface())
 	_box(Vector3(-cw * 0.5 - WALL * 0.5, DOOR_HEIGHT * 0.5 + 0.25, mid_z), Vector3(WALL, DOOR_HEIGHT + 0.5, CORRIDOR_LENGTH), wall_mat)
 	_box(Vector3(cw * 0.5 + WALL * 0.5, DOOR_HEIGHT * 0.5 + 0.25, mid_z), Vector3(WALL, DOOR_HEIGHT + 0.5, CORRIDOR_LENGTH), wall_mat)
 	_box(Vector3(0, DOOR_HEIGHT + 0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), wall_mat)
@@ -192,8 +192,14 @@ func _build_corridor(start_z: float, floor_color: Color, wall_color: Color) -> v
 	_geometry.add_child(light)
 
 
-func _box(center: Vector3, size: Vector3, mat: Material) -> StaticBody3D:
+## Floor / wall material for impacts and footsteps (Helix complex = metal panels).
+func floor_surface() -> StringName:
+	return &"metal" if theme == &"helix" else &"concrete"
+
+
+func _box(center: Vector3, size: Vector3, mat: Material, surface: StringName = &"") -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
+	body.set_meta(&"surface", surface if surface != &"" else floor_surface())
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
 	body.position = center

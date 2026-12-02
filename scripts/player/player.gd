@@ -71,6 +71,7 @@ var _slowmo_time: float = 0.0
 var nearby_pickup: Pickup
 var nearby_merchant: Merchant
 var bob_time: float = 0.0
+var _step_dist: float = 0.0
 
 var _coyote: float = 0.0
 var _jump_buffer: float = 0.0
@@ -238,6 +239,7 @@ func _physics_process(delta: float) -> void:
 			dash_cooldown_left = current_dash_cooldown() if dash_charges < max_dash_charges() else 0.0
 	_fire_block_sprint = maxf(0.0, _fire_block_sprint - delta)
 	_update_regen(delta)
+	_update_footsteps(delta)
 	_update_slowmo(delta)
 	if Input.is_action_just_pressed("tactical"):
 		_use_tactical()
@@ -367,6 +369,26 @@ func _physics_process(delta: float) -> void:
 			_try_mantle(1.25)
 
 	_update_interaction()
+
+
+## Footsteps: one sound every stride while walking on the floor, by surface.
+func _update_footsteps(delta: float) -> void:
+	var hs: float = Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or is_sliding or is_dashing or hs < 1.0:
+		return
+	_step_dist += hs * delta
+	var stride: float = 2.9 if is_sprinting else (1.6 if is_crouching else 2.2)
+	if _step_dist < stride:
+		return
+	_step_dist = 0.0
+	var surface: StringName = &"concrete"
+	for i: int in get_slide_collision_count():
+		var c: KinematicCollision3D = get_slide_collision(i)
+		if c.get_normal().y > 0.7:
+			surface = Fx.surface_of(c.get_collider())
+			break
+	var sound: StringName = {&"metal": &"step_metal", &"dirt": &"step_soft", &"wood": &"step_soft"}.get(surface, &"step")
+	AudioManager.play(sound, -16.0 if is_crouching else -11.0, 0.12)
 
 
 func _process(delta: float) -> void:
@@ -777,7 +799,7 @@ func apply_knockback(impulse: Vector3) -> void:
 
 
 func add_trauma(amount: float) -> void:
-	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+	_trauma = clampf(_trauma + amount * Settings.screen_shake, 0.0, 1.0)
 
 
 ## Camera kick from a shot. Degrees.
