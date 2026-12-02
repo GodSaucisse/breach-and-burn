@@ -53,6 +53,8 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 - **Autoloads** ajoutés : `Debug` (outils debug) et `Fx` (effets visuels mutualisés : chiffres de dégâts, traçantes, impacts, projectiles ennemis).
 - **Salles du prototype** : enchaînement fixe (départ → cour → entrepôt → place → boss). La génération par seed arrive en phase 2 (le RNG à seed est déjà branché pour les points d'apparition).
 - **Arme de départ** : fusil d'assaut + pistolet (munitions infinies au pistolet).
+- **Export macOS universel** : nécessite `textures/vram_compression/import_etc2_astc=true` (activé).
+- **CI** : le workflow GitHub Actions passe (tests + export des 3 plateformes). Aucune release publiée pour l'instant : créer un tag `v0.1.0` pour publier la première version de test.
 
 ## Problèmes connus / à faire plus tard
 
