@@ -42,29 +42,67 @@ var _health_bar: MeshInstance3D
 var _hurtboxes: Array[Hurtbox] = []
 
 
+## Elite modifiers (empty = normal enemy).
+const ELITE_MODS: Array[StringName] = [&"armored", &"swift", &"volatile"]
+
+var elite_mod: StringName = &""
+var damage_taken_mult: float = 1.0
+var speed_mult: float = 1.0
+var cooldown_mult: float = 1.0
+var windup_mult: float = 1.0
+var _throw_target: Vector3
+
+
 ## Must be called before adding the enemy to the tree.
 func setup(p_data: EnemyData) -> void:
 	data = p_data
+
+
+## Turns this enemy into an elite (call before adding to the tree).
+func make_elite(mod: StringName) -> void:
+	elite_mod = mod
+	match mod:
+		&"armored":
+			damage_taken_mult = 0.6
+		&"swift":
+			speed_mult = 1.4
+			cooldown_mult = 0.7
+			windup_mult = 0.85
+
+
+func is_elite() -> bool:
+	return elite_mod != &""
+
+
+func _windup() -> float:
+	return data.windup_time * windup_mult
 
 
 func _ready() -> void:
 	add_to_group("enemy")
 	collision_layer = Layers.ENEMY
 	collision_mask = Layers.WORLD | Layers.PLAYER | Layers.ENEMY
-	var s: float = data.scale_factor
+	var s: float = data.scale_factor * (1.12 if is_elite() else 1.0)
 	height = 1.8 * s
 	radius = 0.45 * s
-
-	var shape: CapsuleShape3D = CapsuleShape3D.new()
-	shape.radius = radius
-	shape.height = height
 	var col: CollisionShape3D = CollisionShape3D.new()
-	col.shape = shape
-	col.position.y = height * 0.5
+	if data.vehicle:
+		height = 3.0
+		radius = 1.6
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(2.4, 1.8, 4.2)
+		col.shape = box
+		col.position.y = 0.9
+	else:
+		var shape: CapsuleShape3D = CapsuleShape3D.new()
+		shape.radius = radius
+		shape.height = height
+		col.shape = shape
+		col.position.y = height * 0.5
 	add_child(col)
 
 	health = HealthComponent.new()
-	health.max_health = data.max_health
+	health.max_health = data.max_health * (2.2 if is_elite() else 1.0)
 	add_child(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
@@ -72,10 +110,15 @@ func _ready() -> void:
 	status.enemy = self
 	add_child(status)
 
-	_build_visual(s)
+	if data.vehicle:
+		_build_vehicle()
+	else:
+		_build_visual(s)
+		_build_hurtboxes(s)
+	if is_elite():
+		_decorate_elite()
 	if RunManager.stat(Stat.XRAY) > 0.0:
 		enable_xray()
-	_build_hurtboxes(s)
 
 	agent = NavigationAgent3D.new()
 	agent.path_desired_distance = 0.8
@@ -156,6 +199,132 @@ func _build_visual(s: float) -> void:
 	add_child(_health_bar)
 
 
+## Armed pickup truck ("technical"): rusty truck with a gunner on a mounted machine gun.
+func _build_vehicle() -> void:
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	add_child(_visual)
+	_body_mat = Util.material(data.body_color).duplicate() as StandardMaterial3D
+	_visor_mat = StandardMaterial3D.new()
+	_visor_mat.albedo_color = data.accent_color
+	_visor_mat.emission_enabled = true
+	_visor_mat.emission = data.accent_color
+	_visor_mat.emission_energy_multiplier = 1.5
+	var dark: StandardMaterial3D = Util.material(Color(0.12, 0.12, 0.12))
+	var accent: StandardMaterial3D = Util.material(data.accent_color.darkened(0.1))
+	Util.add_box_mesh(_visual, Vector3(2.4, 0.9, 4.2), Vector3(0, 0.95, 0), _body_mat)
+	Util.add_box_mesh(_visual, Vector3(2.2, 1.0, 1.6), Vector3(0, 1.85, -1.1), _body_mat)
+	Util.add_box_mesh(_visual, Vector3(2.0, 0.5, 0.05), Vector3(0, 2.0, -1.92), Util.material(Color(0.4, 0.6, 0.7)))
+	Util.add_box_mesh(_visual, Vector3(2.5, 0.25, 0.3), Vector3(0, 0.7, -2.15), accent)
+	for x: float in [-1.15, 1.15]:
+		for z: float in [-1.4, 1.4]:
+			var w: MeshInstance3D = MeshInstance3D.new()
+			var cm: CylinderMesh = CylinderMesh.new()
+			cm.top_radius = 0.45
+			cm.bottom_radius = 0.45
+			cm.height = 0.35
+			w.mesh = cm
+			w.material_override = dark
+			w.rotation.z = PI * 0.5
+			w.position = Vector3(x, 0.45, z)
+			_visual.add_child(w)
+	# Mounted gun + gunner
+	Util.add_box_mesh(_visual, Vector3(0.15, 0.8, 0.15), Vector3(0, 1.8, 0.6), dark)
+	Util.add_box_mesh(_visual, Vector3(0.18, 0.2, 1.3), Vector3(0, 2.25, 0.1), dark)
+	Util.add_box_mesh(_visual, Vector3(0.7, 0.5, 0.06), Vector3(0, 2.3, -0.3), accent)
+	var gunner: MeshInstance3D = MeshInstance3D.new()
+	var gm: CapsuleMesh = CapsuleMesh.new()
+	gm.radius = 0.35
+	gm.height = 1.2
+	gunner.mesh = gm
+	gunner.material_override = Util.material(Color(0.22, 0.24, 0.3))
+	gunner.position = Vector3(0, 2.0, 1.2)
+	_visual.add_child(gunner)
+	var head: MeshInstance3D = MeshInstance3D.new()
+	var hm: SphereMesh = SphereMesh.new()
+	hm.radius = 0.22
+	hm.height = 0.44
+	head.mesh = hm
+	head.material_override = Util.material(Color(0.22, 0.24, 0.3))
+	head.position = Vector3(0, 2.78, 1.2)
+	_visual.add_child(head)
+	Util.add_box_mesh(_visual, Vector3(0.32, 0.08, 0.12), Vector3(0, 2.8, 1.03), _visor_mat)
+	_gun_tip = Node3D.new()
+	_gun_tip.position = Vector3(0, 2.25, -0.6)
+	_visual.add_child(_gun_tip)
+	_health_bar = MeshInstance3D.new()
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(1.6, 0.14)
+	_health_bar.mesh = qm
+	var bar_mat: ShaderMaterial = ShaderMaterial.new()
+	bar_mat.shader = HEALTH_BAR_SHADER
+	_health_bar.material_override = bar_mat
+	_health_bar.position.y = 3.5
+	_health_bar.visible = false
+	add_child(_health_bar)
+	# Hurtboxes: armored chassis (reduced damage), exposed gunner head (critical)
+	var body: Hurtbox = Hurtbox.new()
+	var bs: BoxShape3D = BoxShape3D.new()
+	bs.size = Vector3(2.5, 2.0, 4.3)
+	var bc: CollisionShape3D = CollisionShape3D.new()
+	bc.shape = bs
+	bc.position.y = 1.1
+	body.add_child(bc)
+	body.health = health
+	body.enemy = self
+	body.damage_multiplier = 0.8
+	add_child(body)
+	_hurtboxes.append(body)
+	var gunner_box: Hurtbox = Hurtbox.new()
+	var gs: CapsuleShape3D = CapsuleShape3D.new()
+	gs.radius = 0.4
+	gs.height = 1.3
+	var gc: CollisionShape3D = CollisionShape3D.new()
+	gc.shape = gs
+	gc.position = Vector3(0, 2.1, 1.2)
+	gunner_box.add_child(gc)
+	gunner_box.health = health
+	gunner_box.enemy = self
+	gunner_box.damage_multiplier = 1.2
+	add_child(gunner_box)
+	_hurtboxes.append(gunner_box)
+	var hb: Hurtbox = Hurtbox.new()
+	var hs: SphereShape3D = SphereShape3D.new()
+	hs.radius = 0.28
+	var hc: CollisionShape3D = CollisionShape3D.new()
+	hc.shape = hs
+	hc.position = Vector3(0, 2.78, 1.2)
+	hb.add_child(hc)
+	hb.health = health
+	hb.enemy = self
+	hb.is_weak_point = true
+	add_child(hb)
+	_hurtboxes.append(hb)
+
+
+## Elite look: glowing outline + name tag.
+func _decorate_elite() -> void:
+	var outline: StandardMaterial3D = StandardMaterial3D.new()
+	outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outline.cull_mode = BaseMaterial3D.CULL_FRONT
+	outline.grow = true
+	outline.grow_amount = 0.05
+	outline.albedo_color = Color(2.0, 1.4, 0.2)
+	for c: Node in _visual.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).material_overlay = outline
+	var tag: Label3D = Label3D.new()
+	tag.text = "★ %s — %s" % [tr("ELITE"), tr("ELITE_" + String(elite_mod).to_upper())]
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.fixed_size = true
+	tag.pixel_size = 0.0008
+	tag.font_size = 30
+	tag.outline_size = 8
+	tag.modulate = Color(1.0, 0.8, 0.2)
+	tag.no_depth_test = false
+	tag.position.y = height + 0.65
+	add_child(tag)
+
+
 func _build_hurtboxes(s: float) -> void:
 	var body: Hurtbox = Hurtbox.new()
 	var bs: CapsuleShape3D = CapsuleShape3D.new()
@@ -233,8 +402,8 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 		State.WINDUP:
 			_set_hvel(Vector3.ZERO, delta)
 			_face(to_player, delta * 2.0)
-			_telegraph = _state_time / data.windup_time
-			if _state_time >= data.windup_time:
+			_telegraph = _state_time / _windup()
+			if _state_time >= _windup():
 				_burst_left = data.burst_count
 				_burst_timer = 0.0
 				_enter(State.ATTACK)
@@ -247,13 +416,13 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 				_burst_left -= 1
 				_burst_timer = data.burst_interval
 			if _burst_left <= 0 and _burst_timer <= 0.0:
-				_cooldown = data.attack_cooldown * randf_range(0.8, 1.25)
+				_cooldown = data.attack_cooldown * cooldown_mult * randf_range(0.8, 1.25)
 				_enter(State.CHASE)
 		State.CHARGE_WINDUP:
 			_set_hvel(Vector3.ZERO, delta)
 			_face(to_player, delta * 3.0)
-			_telegraph = _state_time / (data.windup_time * 1.3)
-			if _state_time >= data.windup_time * 1.3:
+			_telegraph = _state_time / (_windup() * 1.3)
+			if _state_time >= _windup() * 1.3:
 				_charge_dir = to_player.normalized()
 				_charge_hit = false
 				_enter(State.CHARGE)
@@ -274,7 +443,7 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 		State.RECOVER:
 			_set_hvel(Vector3.ZERO, delta * 0.5)
 			if _state_time > 0.9:
-				_cooldown = data.attack_cooldown
+				_cooldown = data.attack_cooldown * cooldown_mult
 				_enter(State.CHASE)
 
 
@@ -297,6 +466,15 @@ func _enter(s: State) -> void:
 	_state_time = 0.0
 	if s == State.WINDUP or s == State.CHARGE_WINDUP:
 		AudioManager.play_3d(&"windup", global_position + Vector3.UP * height, -6.0)
+	# Thrower: pick the landing spot now (slightly leading the player) and mark it on the ground.
+	if s == State.WINDUP and data.behavior == EnemyData.Behavior.THROWER and player != null:
+		var lead: Vector3 = Util.flat(player.velocity) * 0.5
+		_throw_target = player.global_position + lead
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(_throw_target + Vector3.UP * 2.0, _throw_target + Vector3.DOWN * 6.0, Layers.WORLD)
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			_throw_target = hit["position"]
+		GroundMarker.spawn(get_parent(), _throw_target, data.zone_radius, _windup() + data.throw_time)
 
 
 func _nav_velocity(target: Vector3, speed: float) -> Vector3:
@@ -310,7 +488,7 @@ func _nav_velocity(target: Vector3, speed: float) -> Vector3:
 	var dir: Vector3 = Util.flat(next - global_position)
 	if dir.length() < 0.05:
 		return Vector3.ZERO
-	return dir.normalized() * speed
+	return dir.normalized() * speed * speed_mult
 
 
 func _set_hvel(v: Vector3, delta: float) -> void:
@@ -338,11 +516,39 @@ func _aim_point() -> Vector3:
 
 
 func _shoot() -> void:
+	if data.behavior == EnemyData.Behavior.THROWER:
+		_throw()
+		return
 	var from: Vector3 = _gun_tip.global_position
 	var dir: Vector3 = (_aim_point() - from).normalized()
 	for i: int in maxi(1, data.pellets):
 		Fx.enemy_projectile(from, Util.spread_dir(dir, data.spread_deg) * data.projectile_speed, data.damage, self)
 	AudioManager.play_3d(&"enemy_shot", from, -2.0)
+
+
+## Molotov: lobbed bottle that leaves a burning zone where the marker was.
+func _throw() -> void:
+	var p: LobbedProjectile = LobbedProjectile.new()
+	p.start = _gun_tip.global_position + Vector3.UP * 0.3
+	p.target = _throw_target
+	p.flight_time = data.throw_time
+	p.arc_height = 3.0 + p.start.distance_to(_throw_target) * 0.15
+	get_parent().add_child(p)
+	AudioManager.play_3d(&"throw", p.start, -2.0)
+	var dps: float = data.zone_dps
+	var r: float = data.zone_radius
+	var dur: float = data.zone_duration
+	var parent: Node = get_parent()
+	p.landed.connect(func(pos: Vector3) -> void:
+		AudioManager.play_3d(&"explosion", pos, -8.0)
+		Fx.explosion(pos + Vector3.UP * 0.3, r * 0.5, Color(1.0, 0.4, 0.05), 0.05)
+		var z: FireZone = FireZone.new()
+		z.hostile = true
+		z.radius = r
+		z.dps = dps
+		z.duration = dur
+		parent.add_child(z)
+		z.global_position = pos)
 
 
 func _update_visuals(delta: float) -> void:
@@ -403,8 +609,19 @@ func _on_died(_info: DamageInfo) -> void:
 	_visor_mat.emission_energy_multiplier = 0.0
 	RunManager.kills += 1
 	EventBus.enemy_killed.emit(self)
-	Pickup.drop_random(get_parent(), global_position, data.loot_chance)
-	Pickup.drop_money(get_parent(), global_position, data.money)
+	Pickup.drop_random(get_parent(), global_position, 1.0 if is_elite() else data.loot_chance)
+	Pickup.drop_money(get_parent(), global_position, data.money * (3 if is_elite() else 1))
+	if elite_mod == &"volatile":
+		# Telegraphed death explosion: red circle, then boom.
+		var pos: Vector3 = global_position
+		var parent: Node = get_parent()
+		GroundMarker.spawn(parent, pos, 3.5, 0.9)
+		get_tree().create_timer(0.9).timeout.connect(func() -> void:
+			Fx.explosion(pos + Vector3.UP * 0.5, 3.5, Color(1.0, 0.4, 0.1), 0.3)
+			AudioManager.play_3d(&"explosion", pos)
+			var p: Player = parent.get_tree().get_first_node_in_group("player") as Player
+			if p != null and p.global_position.distance_to(pos) < 3.5:
+				p.take_damage(DamageInfo.make(25.0, null, pos)))
 	if RunManager.loot_rng.randf() < 0.04:
 		var w: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll_random(RunManager.loot_rng, 0.2))
 		get_parent().add_child(w)

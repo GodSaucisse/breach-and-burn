@@ -111,8 +111,8 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 		B.VOLLEY_WINDUP:
 			_set_hvel(Vector3.ZERO, delta)
 			_face(to_player, delta * 2.0)
-			_telegraph = _state_time / data.windup_time
-			if _state_time >= data.windup_time:
+			_telegraph = _state_time / _windup()
+			if _state_time >= _windup():
 				_volleys_left = data.burst_count + (1 if phase == 2 else 0)
 				_volley_timer = 0.0
 				_begin(B.VOLLEY)
@@ -129,7 +129,7 @@ func _ai(delta: float, dist: float, to_player: Vector3) -> void:
 				_end_attack()
 		B.CHARGE_WINDUP:
 			_set_hvel(Vector3.ZERO, delta)
-			var wind: float = data.windup_time * 1.25
+			var wind: float = _windup() * 1.25
 			_telegraph = _state_time / wind
 			if _state_time < wind - 0.3:
 				_face(to_player, delta * 3.0)

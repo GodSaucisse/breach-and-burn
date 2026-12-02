@@ -5,6 +5,8 @@ extends Node3D
 var radius: float = 4.5
 var dps: float = 14.0
 var duration: float = 5.0
+## Hostile zones (molotovs) burn the player instead of enemies.
+var hostile: bool = false
 var _tick: float = 0.0
 var _disc: MeshInstance3D
 var _mat: StandardMaterial3D
@@ -43,6 +45,11 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.5
+	if hostile:
+		var p: Player = get_tree().get_first_node_in_group("player") as Player
+		if p != null and Util.flat(p.global_position - global_position).length() < radius and p.global_position.y - global_position.y < 1.5:
+			p.take_damage(DamageInfo.make(dps * 0.5, null, global_position))
+		return
 	for n: Node in get_tree().get_nodes_in_group("enemy"):
 		var e: Enemy = n as Enemy
 		if e.state != Enemy.State.DEAD and Util.flat(e.global_position - global_position).length() < radius + e.radius:

@@ -19,6 +19,7 @@ static func damage_enemy(e: Enemy, amount: float, source: Node3D, pos: Vector3, 
 			amount *= 1.0 + RunManager.stats.get_mult(Stat.DAMAGE_VS_BURNING)
 		if e.status.is_shocked():
 			amount *= 1.0 + RunManager.stats.get_mult(Stat.DAMAGE_VS_SHOCKED)
+	amount *= e.damage_taken_mult
 	e.health.apply_damage(DamageInfo.make(amount, source, pos, crit))
 	RunManager.damage_dealt += amount
 	Fx.damage_number(pos, amount, crit, number_color)

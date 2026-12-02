@@ -2,7 +2,7 @@ class_name EnemyData
 extends Resource
 ## Static definition of an enemy type.
 
-enum Behavior { RANGED, CHARGER, BOSS }
+enum Behavior { RANGED, CHARGER, BOSS, THROWER }
 
 @export var id: StringName = &""
 ## Translation key of the enemy name.
@@ -35,6 +35,21 @@ enum Behavior { RANGED, CHARGER, BOSS }
 @export var charge_duration: float = 1.0
 @export var charge_range: float = 16.0
 @export var melee_damage: float = 25.0
+
+@export_group("Thrower")
+## Area attack (molotov): impact radius, burn damage per second, zone duration, flight time.
+@export var zone_radius: float = 3.0
+@export var zone_dps: float = 12.0
+@export var zone_duration: float = 4.0
+@export var throw_time: float = 1.0
+
+@export_group("Special")
+## Uses an armed pickup truck visual/collision instead of a soldier.
+@export var vehicle: bool = false
+## Spawns on the highest spawn points (rooftop snipers).
+@export var prefers_high: bool = false
+## Can roll an elite modifier.
+@export var elite_allowed: bool = true
 
 @export_group("Loot")
 @export var loot_chance: float = 0.35

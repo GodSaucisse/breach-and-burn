@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sniper"
+display_name = "ENEMY_SNIPER"
+behavior = 0
+max_health = 65.0
+move_speed = 1.5
+scale_factor = 0.95
+preferred_distance = 28.0
+attack_range = 60.0
+damage = 28.0
+projectile_speed = 55.0
+burst_count = 1
+attack_cooldown = 3.2
+windup_time = 1.5
+spread_deg = 0.4
+has_laser = true
+prefers_high = true
+loot_chance = 0.4
+money = 10
+threat = 2
+body_color = Color(0.2, 0.22, 0.2, 1)
+accent_color = Color(1, 0.1, 0.1, 1)

@@ -197,6 +197,12 @@ func _debug_show(what: String) -> void:
 			_open_shop(m)
 		"end":
 			_show_end(true)
+		"enemies":
+			var r0: Room = level.rooms[0]
+			var ids: Array = [["technical", &""], ["molotov", &"armored"], ["sniper", &""], ["thug", &"volatile"], ["charger", &"swift"]]
+			for i: int in ids.size():
+				var e: Enemy = r0._spawn_enemy(StringName(ids[i][0]), player.global_position + Vector3(-8.0 + i * 4.0, 0.2, -10.0), ids[i][1])
+				e.set_physics_process(false)
 		"weapon":
 			var w: Pickup = Pickup.create(Pickup.Kind.WEAPON, WeaponInstance.roll(load("res://data/weapons/shotgun.tres") as WeaponData, Rarity.LEGENDARY, RunManager.loot_rng))
 			add_child(w)

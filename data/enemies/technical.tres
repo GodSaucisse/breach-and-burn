@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"technical"
+display_name = "ENEMY_TECHNICAL"
+behavior = 0
+max_health = 420.0
+move_speed = 0.0
+preferred_distance = 0.0
+attack_range = 45.0
+damage = 6.0
+projectile_speed = 38.0
+burst_count = 10
+burst_interval = 0.09
+attack_cooldown = 2.4
+windup_time = 1.0
+spread_deg = 3.5
+vehicle = true
+elite_allowed = false
+loot_chance = 1.0
+money = 30
+threat = 5
+body_color = Color(0.55, 0.35, 0.22, 1)
+accent_color = Color(1, 0.25, 0.08, 1)

@@ -72,9 +72,21 @@ func _start_wave(w: int) -> void:
 	for i: int in ids.size():
 		if points.is_empty():
 			points = data.spawn_points.duplicate()
-		var p: Vector3 = points.pop_at(rng.randi() % points.size())
-		p += Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
-		_telegraph_spawn(StringName(ids[i].strip_edges()), to_global(p))
+		var id: StringName = StringName(ids[i].strip_edges())
+		var ed: EnemyData = load("res://data/enemies/%s.tres" % id) as EnemyData
+		var idx: int = rng.randi() % points.size()
+		if ed != null and ed.prefers_high:
+			# Snipers take the highest free spot (rooftops, platforms).
+			for j: int in points.size():
+				if points[j].y > points[idx].y:
+					idx = j
+		var p: Vector3 = points.pop_at(idx)
+		if ed == null or not ed.vehicle:
+			p += Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
+		var elite: StringName = &""
+		if ed != null and ed.elite_allowed and RunManager.loot_rng.randf() < 0.06 + 0.04 * index:
+			elite = Enemy.ELITE_MODS[RunManager.loot_rng.randi() % Enemy.ELITE_MODS.size()]
+		_telegraph_spawn(id, to_global(p), elite)
 
 
 ## Spawns extra enemies at random spawn points (used by the boss).
@@ -84,15 +96,15 @@ func spawn_reinforcements(ids: Array) -> void:
 		_telegraph_spawn(StringName(str(id)), to_global(p))
 
 
-func _telegraph_spawn(id: StringName, pos: Vector3) -> void:
+func _telegraph_spawn(id: StringName, pos: Vector3, elite: StringName = &"") -> void:
 	_pending_spawns += 1
 	Fx.spawn_marker(pos, SPAWN_TELEGRAPH, func() -> void:
 		_pending_spawns -= 1
 		if status == Status.ACTIVE:
-			_spawn_enemy(id, pos))
+			_spawn_enemy(id, pos, elite))
 
 
-func _spawn_enemy(id: StringName, pos: Vector3) -> Enemy:
+func _spawn_enemy(id: StringName, pos: Vector3, elite: StringName = &"") -> Enemy:
 	var ed: EnemyData = load("res://data/enemies/%s.tres" % id) as EnemyData
 	if ed == null:
 		push_error("Unknown enemy id: %s" % id)
@@ -103,6 +115,8 @@ func _spawn_enemy(id: StringName, pos: Vector3) -> Enemy:
 	else:
 		e = Enemy.new()
 	e.setup(ed)
+	if elite != &"":
+		e.make_elite(elite)
 	add_child(e)
 	e.global_position = pos + Vector3.UP * 0.1
 	var player: Node3D = get_tree().get_first_node_in_group("player") as Node3D
