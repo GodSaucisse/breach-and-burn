@@ -151,7 +151,7 @@ func _run() -> void:
 		level.rooms[i].open_exit()
 	player.teleport(boss_room.global_position + Vector3(0, 0.2, -8.0))
 	await _wait(3.0)
-	var boss: BossBrute = get_tree().get_first_node_in_group("boss") as BossBrute
+	var boss: Enemy = get_tree().get_first_node_in_group("boss") as Enemy
 	_check(boss != null, "boss spawned")
 	if boss != null:
 		boss.health.apply_damage(DamageInfo.make(99999.0, player, boss.global_position))

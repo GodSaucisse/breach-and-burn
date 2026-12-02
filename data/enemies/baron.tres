@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_baron.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"baron"
+display_name = "BOSS_BARON"
+behavior = 2
+controller = ExtResource("2")
+max_health = 3600.0
+move_speed = 5.0
+scale_factor = 2.4
+preferred_distance = 12.0
+attack_range = 50.0
+damage = 7.0
+projectile_speed = 40.0
+windup_time = 0.9
+has_laser = true
+charge_speed = 20.0
+charge_duration = 2.0
+charge_range = 40.0
+melee_damage = 35.0
+elite_allowed = false
+loot_chance = 0.0
+money = 200
+threat = 20
+body_color = Color(0.32, 0.3, 0.24, 1)
+accent_color = Color(1, 0.2, 0.05, 1)
