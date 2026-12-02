@@ -4,7 +4,8 @@
 
 ## Phase en cours
 
-**Phase 8 — Publication** : en cours (version **v0.1.0**). Phases 6 et 7 validées par l'utilisateur.
+**Phase 8 — Publication** : terminée, **en attente de validation** par l'utilisateur. **v0.1.0 publiée** : https://github.com/GodSaucisse/breach-and-burn/releases/tag/v0.1.0 (prerelease, Windows 53 Mo, Linux 43 Mo, macOS 75 Mo).
+Phases 6 et 7 validées par l'utilisateur. Toutes les phases de la feuille de route sont faites.
 Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
 
 ## Phase 8 — Ce qui est fait
@@ -13,6 +14,7 @@ Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer 
 - **README** complet : présentation, fonctionnalités, 7 captures (`docs/screenshots/`), téléchargement et installation par système (SmartScreen Windows, `chmod` Linux, **avertissement macOS non signé**), contrôles clavier et manette, développement.
 - Notes de version dans `.github/release_notes.md` (utilisées par le workflow, publiées en *prerelease*).
 - Secteur Helix encore un peu assombri (soleil 0,75, murs moins blancs) : il restait surexposé en qualité élevée.
+- Workflow du tag `v0.1.0` réussi (tests + 3 exports en ~2 min). La version Windows téléchargée depuis la release démarre sans erreur sur la machine de l'utilisateur (D3D12, Intel Iris Plus).
 - Publier une nouvelle version : changer `config/version` dans `project.godot`, commit, puis `git tag vX.Y.Z` et `git push origin vX.Y.Z`.
 
 ## Phase 7 — Ce qui est fait
@@ -164,6 +166,9 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Problèmes connus / à faire plus tard
 
+- GitHub Actions avertit que `actions/checkout@v4` et `actions/upload-artifact@v4` utilisent Node.js 20 (déprécié) : passer aux versions suivantes avant qu'elles ne cassent.
+- Pas encore de lance-grenades ni de lance-roquettes jouables (prévus dans la conception, section 5).
+
 - Avertissement Godot « ObjectDB instances leaked » à la fermeture en mode test (sans conséquence).
 - Les ennemis ne visent jamais la tourelle de Sprocket ni la station de Patch (choix de simplicité).
 - `python` n'est pas installé sur la machine : pour les scripts d'édition, utiliser le Python fourni avec Blender (`C:\Jeux\tools\blender\blender-5.3.0-windows-x64\5.*\python\bin\python.exe`).
@@ -171,4 +176,4 @@ GPU de l'utilisateur : **Intel Iris Plus** (portable).
 
 ## Prochaine étape
 
-Phase 8 — Publication : tag `v0.1.0` (le workflow GitHub Actions existe déjà), README avec description, captures et instructions d'installation, avertissement macOS non signé (après validation de la phase 7).
+Feuille de route terminée. Suite possible selon les retours de l'utilisateur : équilibrage après parties réelles, lance-grenades / lance-roquettes, voix enregistrées, nouvelles versions (`v0.2.0`…).
