@@ -4,7 +4,7 @@
 
 ## Phase en cours
 
-**Phase 8 — Publication** : terminée, **en attente de validation** par l'utilisateur. **v0.1.0 publiée** : https://github.com/GodSaucisse/breach-and-burn/releases/tag/v0.1.0 (prerelease, Windows 53 Mo, Linux 43 Mo, macOS 75 Mo).
+**Phase 8 — Publication** : terminée et **validée** par l'utilisateur. **v0.1.0 publiée** : https://github.com/GodSaucisse/breach-and-burn/releases/tag/v0.1.0 (prerelease, Windows 53 Mo, Linux 43 Mo, macOS 75 Mo).
 Phases 6 et 7 validées par l'utilisateur. Toutes les phases de la feuille de route sont faites.
 Phases 0 à 3 et 5 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
 
