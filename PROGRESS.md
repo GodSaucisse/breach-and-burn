@@ -4,7 +4,7 @@
 
 ## Phase en cours
 
-**Phase 5 — Secteurs 2 à 4 et run complet** : terminée, **en attente de validation par l'utilisateur**.
+**Phase 5 — Secteurs 2 à 4 et run complet** : terminée et **validée** par l'utilisateur. Prochaine : phase 6.
 Phases 0 à 3 : validées. Phase 4 : l'utilisateur a demandé de continuer (« reprends ») sans retour détaillé.
 
 ## Phase 5 — Ce qui est fait
