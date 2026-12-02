@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg.bak
+/build/
+/android/
+
+# Local machine config (tool paths)
+tools/local/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.blend1
