@@ -160,6 +160,8 @@ locale/fallback="fr"
 
 [rendering]
 
+textures/vram_compression/import_etc2_astc=true
+
 rendering_device/driver.windows="d3d12"
 
 renderer/rendering_method="forward_plus"
