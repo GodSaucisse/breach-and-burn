@@ -8,6 +8,8 @@ const SECTOR_DIR: String = "res://data/rooms/sector1"
 const ENEMY_POOL: Dictionary = {"thug": 3.0, "rifleman": 2.0, "charger": 1.5, "molotov": 1.3, "sniper": 0.9, "technical": 0.35}
 ## Max of each enemy per wave (keeps waves readable).
 const MAX_PER_WAVE: Dictionary = {"sniper": 2, "technical": 1, "molotov": 2}
+## First room index (0-based among combat rooms) where an enemy can appear.
+const MIN_DEPTH: Dictionary = {"technical": 2, "sniper": 1}
 
 
 static func generate(rng: RandomNumberGenerator) -> Array[RoomData]:
@@ -55,7 +57,7 @@ static func _make_combat_room(template: RoomData, depth: int, count: int, rng: R
 		var wave_budget: int = budget + w
 		var ids: PackedStringArray = PackedStringArray()
 		while wave_budget > 0 and ids.size() < 6:
-			var id: String = _pick_enemy(rng, wave_budget, ids)
+			var id: String = _pick_enemy(rng, wave_budget, ids, depth)
 			if id == "":
 				break
 			ids.append(id)
@@ -64,11 +66,13 @@ static func _make_combat_room(template: RoomData, depth: int, count: int, rng: R
 	return rd
 
 
-static func _pick_enemy(rng: RandomNumberGenerator, budget: int, current: PackedStringArray) -> String:
+static func _pick_enemy(rng: RandomNumberGenerator, budget: int, current: PackedStringArray, depth: int) -> String:
 	var ids: Array[String] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
 	for id: String in ENEMY_POOL:
+		if int(MIN_DEPTH.get(id, 0)) > depth:
+			continue
 		if MAX_PER_WAVE.has(id) and current.count(id) >= int(MAX_PER_WAVE[id]):
 			continue
 		if _threat(id) <= budget:
