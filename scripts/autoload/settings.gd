@@ -60,6 +60,9 @@ func _input(event: InputEvent) -> void:
 func load_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	if cfg.load(PATH) != OK:
+		# First launch: integrated GPUs (laptops) start in medium quality to keep 60 FPS.
+		if DisplayServer.get_name() != "headless" and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+			quality = 1
 		return
 	mouse_sensitivity = float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity))
 	gamepad_sensitivity = float(cfg.get_value("controls", "gamepad_sensitivity", gamepad_sensitivity))

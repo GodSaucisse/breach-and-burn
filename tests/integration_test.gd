@@ -72,7 +72,11 @@ func _run() -> void:
 	var room: Room = level.rooms[1]
 	level.rooms[0].open_exit()
 	player.teleport(room.global_position + Vector3(0, 0.2, -8.0))
-	await _wait(2.5)
+	# Wait for activation + spawn telegraphs (headless frame times vary).
+	for i: int in 40:
+		await _wait(0.25)
+		if room.status == Room.Status.ACTIVE and get_tree().get_nodes_in_group("enemy").size() >= 2:
+			break
 	_check(room.status == Room.Status.ACTIVE, "room 1 activated")
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemy")
 	_check(enemies.size() >= 2, "wave spawned (%d enemies)" % enemies.size())

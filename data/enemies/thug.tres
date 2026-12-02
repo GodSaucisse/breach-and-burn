@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/characters/militia_soldier.glb" id="m1"]
 
 [resource]
 script = ExtResource("1")
@@ -24,3 +25,4 @@ body_color = Color(0.22, 0.24, 0.3, 1)
 accent_color = Color(1, 0.18, 0.08, 1)
 money = 5
 threat = 1
+model_scene = ExtResource("m1")

@@ -72,9 +72,10 @@ func _build_room(room: Room, has_exit: bool) -> void:
 	var d: float = rd.size.y
 	var h: float = rd.wall_height
 	var oz: float = room.position.z
-	var wall_mat: Material = Util.grid_material(rd.wall_color)
+	var wall_mat: Material = Util.stylized(rd.wall_color, 2)
+	var floor_pattern: int = [3, 4, 4, 5][_rng.randi() % 4]
 	# Floor
-	_box(Vector3(0, -0.5, oz - d * 0.5), Vector3(w + WALL * 2.0, 1.0, d + WALL * 2.0), Util.grid_material(rd.floor_color))
+	_box(Vector3(0, -0.5, oz - d * 0.5), Vector3(w + WALL * 2.0, 1.0, d + WALL * 2.0), Util.stylized(rd.floor_color, floor_pattern))
 	# Side walls
 	_box(Vector3(-w * 0.5 - WALL * 0.5, h * 0.5, oz - d * 0.5), Vector3(WALL, h, d + WALL * 2.0), wall_mat)
 	_box(Vector3(w * 0.5 + WALL * 0.5, h * 0.5, oz - d * 0.5), Vector3(WALL, h, d + WALL * 2.0), wall_mat)
@@ -84,7 +85,29 @@ func _build_room(room: Room, has_exit: bool) -> void:
 	# Covers
 	for c: AABB in rd.covers:
 		var center: Vector3 = c.position + c.size * 0.5
-		_box(Vector3(center.x, center.y, oz + center.z), c.size, Util.grid_material(rd.cover_color))
+		var tall: bool = c.size.y > 2.6
+		var cover_mat: Material = Util.stylized(Color(0.58, 0.36, 0.27), 1) if tall else Util.stylized(rd.cover_color.lerp(Color(0.55, 0.53, 0.5), 0.6), 5)
+		var body: StaticBody3D = _box(Vector3(center.x, center.y, oz + center.z), c.size, cover_mat)
+		var box_mesh: MeshInstance3D = body.get_child(1) as MeshInstance3D
+		if rd.kind != RoomData.Kind.START and CityDresser.dress_cover(body, c.size, _rng):
+			box_mesh.visible = false
+	# Building facades on the walls (inner surfaces), with gaps for the doors.
+	var hw: float = w * 0.5
+	var gap: float = DOOR_WIDTH * 0.5 + 0.2
+	CityDresser.dress_wall(_geometry, Vector3(-hw, 0, oz), Vector3(-hw, 0, oz - d), Vector3.RIGHT, h, _rng)
+	CityDresser.dress_wall(_geometry, Vector3(hw, 0, oz - d), Vector3(hw, 0, oz), Vector3.LEFT, h, _rng)
+	for end: Array in [[oz, Vector3.FORWARD, rd.has_entrance], [oz - d, Vector3.BACK, has_exit]]:
+		var z: float = end[0]
+		var n: Vector3 = end[1]
+		var sign_x: float = -1.0 if n == Vector3.FORWARD else 1.0
+		if rd.hint_key != "" and n == Vector3.BACK:
+			continue  # keep the controls hint readable
+		if end[2]:
+			CityDresser.dress_wall(_geometry, Vector3(-hw * sign_x, 0, z), Vector3(-gap * sign_x, 0, z), n, h, _rng)
+			CityDresser.dress_wall(_geometry, Vector3(gap * sign_x, 0, z), Vector3(hw * sign_x, 0, z), n, h, _rng)
+		elif rd.hint_key == "":
+			CityDresser.dress_wall(_geometry, Vector3(-hw * sign_x, 0, z), Vector3(hw * sign_x, 0, z), n, h, _rng)
+	CityDresser.decorate_room(_geometry, Vector3(0, 0, oz), w, d, _rng)
 	# Doors (children of the room so the room can lock/unlock them)
 	if rd.has_entrance:
 		room.entrance_door = _door(room, Vector3(0, DOOR_HEIGHT * 0.5, WALL * 0.5))
@@ -151,9 +174,9 @@ func _end_wall(z: float, w: float, h: float, has_door: bool, mat: Material) -> v
 
 func _build_corridor(start_z: float, floor_color: Color, wall_color: Color) -> void:
 	var mid_z: float = start_z - CORRIDOR_LENGTH * 0.5
-	var wall_mat: Material = Util.grid_material(wall_color.darkened(0.15))
+	var wall_mat: Material = Util.stylized(wall_color.darkened(0.15), 1)
 	var cw: float = DOOR_WIDTH
-	_box(Vector3(0, -0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), Util.grid_material(floor_color.darkened(0.1)))
+	_box(Vector3(0, -0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), Util.stylized(floor_color.darkened(0.2), 3))
 	_box(Vector3(-cw * 0.5 - WALL * 0.5, DOOR_HEIGHT * 0.5 + 0.25, mid_z), Vector3(WALL, DOOR_HEIGHT + 0.5, CORRIDOR_LENGTH), wall_mat)
 	_box(Vector3(cw * 0.5 + WALL * 0.5, DOOR_HEIGHT * 0.5 + 0.25, mid_z), Vector3(WALL, DOOR_HEIGHT + 0.5, CORRIDOR_LENGTH), wall_mat)
 	_box(Vector3(0, DOOR_HEIGHT + 0.5, mid_z), Vector3(cw + WALL * 2.0, 1.0, CORRIDOR_LENGTH), wall_mat)

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/generated/weapons/assault_rifle.glb" id="m1"]
 
 [resource]
 script = ExtResource("1")
@@ -38,3 +39,4 @@ draw_time = 0.4
 legendary_name = "LEG_RIFLE"
 legendary_description = "LEG_RIFLE_DESC"
 legendary_stats = {&"leg_storm": Vector2(1, 0)}
+view_model = ExtResource("m1")

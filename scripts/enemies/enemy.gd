@@ -145,7 +145,7 @@ func _build_visual(s: float) -> void:
 	_visor_mat.emission = data.accent_color
 	_visor_mat.emission_energy_multiplier = 1.5
 	if data.model_scene != null:
-		_visual.add_child(data.model_scene.instantiate())
+		_setup_model(data.model_scene.instantiate() as Node3D, s)
 	else:
 		_body_mesh = MeshInstance3D.new()
 		var cm: CapsuleMesh = CapsuleMesh.new()
@@ -171,9 +171,10 @@ func _build_visual(s: float) -> void:
 		Util.add_box_mesh(_visual, Vector3(0.2, 0.1, 0.28) * s, Vector3(radius + 0.02, height * 0.72, 0), pad_mat)
 		# Gun
 		Util.add_box_mesh(_visual, Vector3(0.09, 0.11, 0.6) * s, Vector3(radius * 0.7, height * 0.55, -0.35 * s), Util.material(Color(0.15, 0.15, 0.15)))
-	_gun_tip = Node3D.new()
-	_gun_tip.position = Vector3(radius * 0.7, height * 0.55, -0.7 * s)
-	_visual.add_child(_gun_tip)
+	if _gun_tip == null:
+		_gun_tip = Node3D.new()
+		_gun_tip.position = Vector3(radius * 0.7, height * 0.55, -0.7 * s)
+		_visual.add_child(_gun_tip)
 
 	if data.has_laser:
 		_laser = MeshInstance3D.new()
@@ -197,6 +198,63 @@ func _build_visual(s: float) -> void:
 	_health_bar.position.y = height + 0.35
 	_health_bar.visible = false
 	add_child(_health_bar)
+
+
+## Segmented soldier model (tools/blender/city_kit.py): recolors cloth/accent per enemy type,
+## uses its "Muzzle" as gun tip and keeps references to limbs for procedural animation.
+var _parts: Dictionary = {}
+var _anim_phase: float = 0.0
+
+
+func _setup_model(model: Node3D, s: float) -> void:
+	_visual.add_child(model)
+	model.scale = Vector3.ONE * s
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		_parts[mi.name] = mi
+		for i: int in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(i)
+			var mname: String = src.resource_name if src != null else ""
+			match mname:
+				"cloth":
+					mi.set_surface_override_material(i, _body_mat)
+				"cloth_dark":
+					var dm: StandardMaterial3D = Util.material(data.body_color.darkened(0.4))
+					mi.set_surface_override_material(i, dm)
+				"accent":
+					mi.set_surface_override_material(i, _visor_mat)
+				_:
+					if src is StandardMaterial3D:
+						var c: Color = (src as StandardMaterial3D).albedo_color
+						mi.set_surface_override_material(i, Util.stylized(Color(c.r, c.g, c.b)))
+	var muzzle: Node3D = model.find_child("Muzzle", true, false) as Node3D
+	if muzzle != null:
+		_gun_tip = muzzle
+
+
+## Walk cycle / aim pose for the segmented soldier.
+func _animate_model(delta: float) -> void:
+	if _parts.is_empty() or state == State.DEAD:
+		return
+	var speed: float = Vector2(velocity.x, velocity.z).length()
+	var k: float = clampf(speed / 4.0, 0.0, 1.2)
+	_anim_phase += delta * (4.0 + speed * 2.2)
+	var swing: float = sin(_anim_phase) * 0.7 * k
+	if _parts.has("Leg_L"):
+		(_parts["Leg_L"] as Node3D).rotation.x = swing
+		(_parts["Leg_R"] as Node3D).rotation.x = -swing
+	if _parts.has("Arm_L"):
+		(_parts["Arm_L"] as Node3D).rotation.x = -swing * 0.25
+	if _parts.has("Torso"):
+		var t: Node3D = _parts["Torso"]
+		t.rotation.y = sin(_anim_phase) * 0.08 * k
+		# Lean forward when charging, recoil-ish shake when attacking.
+		var lean: float = 0.35 if state == State.CHARGE else (0.08 * k)
+		if state == State.ATTACK:
+			lean -= 0.05 + randf() * 0.03
+		t.rotation.x = lerpf(t.rotation.x, lean, 1.0 - exp(-10.0 * delta))
+	if _parts.has("Hips"):
+		(_parts["Hips"] as Node3D).position.y = absf(sin(_anim_phase)) * 0.04 * k
 
 
 ## Armed pickup truck ("technical"): rusty truck with a gunner on a mounted machine gun.
@@ -552,6 +610,7 @@ func _throw() -> void:
 
 
 func _update_visuals(delta: float) -> void:
+	_animate_model(delta)
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	var t: float = clampf(_telegraph, 0.0, 1.0)
 	_visor_mat.emission_energy_multiplier = 1.5 + 10.0 * t * (0.7 + 0.3 * sin(_state_time * 40.0))

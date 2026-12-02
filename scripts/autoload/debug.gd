@@ -20,6 +20,9 @@ func _ready() -> void:
 	if not enabled:
 		args.clear()
 		return
+	if args.has("quality"):
+		Settings.quality = int(args["quality"])
+		Settings.apply_all()
 	if args.has("capture"):
 		var delay: int = int(args.get("capture-delay", "30"))
 		_capture_after(str(args["capture"]), delay)
@@ -44,7 +47,7 @@ func _capture_after(path: String, frames: int) -> void:
 	await RenderingServer.frame_post_draw
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null:
-		print("[Debug] camera pos=%s rot=%s fov=%.1f" % [cam.global_position, cam.global_rotation_degrees, cam.fov])
+		print("[Debug] camera pos=%s fps=%d draw_calls=%d" % [cam.global_position, Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		for c: Node in cam.get_children():
 			for v: Node in c.get_children():
 				if v is Node3D:

@@ -19,7 +19,7 @@ func _ready() -> void:
 	var col: CollisionShape3D = CollisionShape3D.new()
 	col.shape = shape
 	add_child(col)
-	Util.add_box_mesh(self, Vector3(WIDTH, HEIGHT, 0.5), Vector3.ZERO, Util.grid_material(Color(0.32, 0.3, 0.3)))
+	Util.add_box_mesh(self, Vector3(WIDTH, HEIGHT, 0.5), Vector3.ZERO, Util.stylized(Color(0.3, 0.3, 0.32), 5))
 	_light_mat = StandardMaterial3D.new()
 	_light_mat.emission_enabled = true
 	_light_mat.emission_energy_multiplier = 3.0

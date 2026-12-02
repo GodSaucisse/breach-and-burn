@@ -6,6 +6,7 @@ class_name WeaponModels
 static func build(data: WeaponData) -> Node3D:
 	if data.view_model != null:
 		var custom: Node3D = data.view_model.instantiate() as Node3D
+		# Weapons keep their own (metallic) materials.
 		if custom.get_node_or_null("Muzzle") == null:
 			var m: Node3D = Node3D.new()
 			m.name = "Muzzle"
