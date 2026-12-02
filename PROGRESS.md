@@ -4,7 +4,7 @@
 
 ## Phase en cours
 
-**Phase 0 — Mise en place** : en cours (en attente de validation utilisateur une fois terminée).
+**Phase 0 — Mise en place** : terminée, en attente de validation par l'utilisateur.
 
 ## Phase 0 — Checklist
 
@@ -15,7 +15,7 @@
 - [x] Structure de dossiers
 - [x] `README.md`, `CREDITS.md`, `PROGRESS.md`
 - [x] Scène de démarrage + test headless + mode capture
-- [ ] Dépôt GitHub créé et poussé (nécessite `gh auth login` par l'utilisateur)
+- [x] Dépôt GitHub public créé et poussé : https://github.com/GodSaucisse/breach-and-burn
 - [ ] Validation utilisateur
 
 ## Environnement
@@ -49,6 +49,11 @@ Les chemins exacts sont dans `tools/local/paths.cmd` (variables `GODOT`, `GODOT_
 ## Problèmes connus
 
 - Aucun pour l'instant.
+
+## Git
+
+- Identité Git locale au dépôt : GodSaucisse, adresse noreply GitHub (pas l'email réel).
+- gh connecté (compte GodSaucisse, HTTPS).
 
 ## Prochaine étape
 
